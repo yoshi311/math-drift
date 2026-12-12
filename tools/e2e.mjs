@@ -154,6 +154,18 @@ async function runQuizToEnd(wrongIdx = new Set(), label = '') {
   const st3 = await ev(`JSON.parse(localStorage.getItem('mathdrift.save'))`);
   assert(st3.garage.ownedCars.includes('s13'), 'S13 unlocked');
 
+  // ハードモード（全問正解で勝つ → リザルト画面が出る）
+  await ev(`location.hash='#/pit'`); await sleep(300);
+  await ev(`location.hash='#/battle/g1-c1?hard=1'`); await sleep(500);
+  await click('#go'); await sleep(300);
+  await runQuizToEnd(new Set(), 'battle hard');
+  await sleep(400);
+  assert(await exists('.result-hero.win'), 'hard battle result shown');
+  await sleep(1200);
+  if (await exists('.drop')) await ev(`document.querySelector('.drop')?.click()`);
+  const st3h = await ev(`JSON.parse(localStorage.getItem('mathdrift.save'))`);
+  assert(st3h.battles['g1-c1'].hard === true, 'hard flag saved');
+
   // 中2のバトル（最終章）
   await ev(`location.hash='#/battle/g2-c7'`); await sleep(500);
   await click('#go'); await sleep(400);

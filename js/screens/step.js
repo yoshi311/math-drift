@@ -218,8 +218,8 @@ export function battleScreen(app, { id }) {
     const pct = Math.round(ok / total * 100);
     const saved = Math.min(perks.saves, total - ok);
     const win = (ok + saved) / total >= NEED;
-    const firstHard = hard && win && !old.hard;
     const old = state.battles[id] || { cleared: false, best: 0 };
+    const firstHard = hard && win && !old.hard;
     const firstWin = win && !old.cleared;
     const sc = scoreRecord(old, dr, win);
     state.battles[id] = { ...old, cleared: old.cleared || win, best: Math.max(old.best, pct), ...sc.save, ...(firstHard ? { hard: true } : {}) };
