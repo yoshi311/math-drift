@@ -6,7 +6,7 @@ import { topbar, stars, chara } from '../ui.js';
 import { fmt } from '../mathfmt.js';
 import { steps, chapters, nextStep } from '../../data/curriculum/index.js';
 import { runQuiz } from '../components/quiz.js';
-import { addGP, addFuel, track, checkAchievements } from '../gamify.js';
+import { addGP, track, checkAchievements } from '../gamify.js';
 import { carSVG, getConfig } from '../components/car-render.js';
 import { carStats, battlePerks } from '../../data/parts.js';
 import { openDrop } from '../drop.js';
@@ -109,8 +109,6 @@ export function stepScreen(app, { id }) {
     if (dr && dr.maxCombo >= 10) state.stats.combo10 = (state.stats.combo10 || 0) + 1;
     save();
     rewards.forEach(([r, g]) => addGP(g, r, true));
-    // オーバルレースの燃料：初クリア＋2、★アップ＋1
-    const fuel = s > 0 && !old.cleared ? addFuel(2, 'ステップ初クリア', true) : s > old.stars ? addFuel(1, '★アップ', true) : 0;
     const gpSum = rewards.reduce((a, r) => a + r[1], 0);
     if (gpSum) setTimeout(() => sfx.coin(), 600);
     checkAchievements();
@@ -131,7 +129,6 @@ export function stepScreen(app, { id }) {
         <div class="next-goal">${nextGoal(s, ok, total)}</div>
         ${gpSum ? `<div class="rh-gp en">+${gpSum} GP</div>` : ''}
         ${rewards.map(r => `<div class="small">${r[0]}　+${r[1]}GP</div>`).join('')}
-        ${fuel ? `<div class="small fuel-get">⛽ 燃料 +${fuel}（オーバルレースで使える）</div>` : ''}
       </div>
       <div class="panel">
         <div class="panel-title">REVIEW　問題ごとの結果</div>
@@ -231,7 +228,6 @@ export function battleScreen(app, { id }) {
     let unlocked = null;
     if (firstWin) {
       addGP(500, 'ライバル撃破ボーナス', true);
-      addFuel(2, 'ライバル撃破');
       const car = (await import('../../data/cars.js')).CARS.find(c => c.unlock === id);
       if (car && !state.garage.ownedCars.includes(car.id)) { state.garage.ownedCars.push(car.id); unlocked = car; }
     }

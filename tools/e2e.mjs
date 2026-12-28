@@ -190,26 +190,6 @@ async function runQuizToEnd(wrongIdx = new Set(), label = '') {
   const st4 = await ev(`JSON.parse(localStorage.getItem('mathdrift.save'))`);
   assert(st4.garage.ownedParts.includes('wing-3') && st4.garage.cars.ae86?.wing === 3, 'GT wing bought & equipped');
 
-  // オーバルレース（テストモード：自動走行・早送り）
-  const fuel0 = (await ev(`JSON.parse(localStorage.getItem('mathdrift.save'))`)).race.fuel;
-  assert(fuel0 >= 1, 'fuel earned by study: ' + fuel0);
-  await ev(`location.hash='#/race?test=1'`); await sleep(600);
-  await shot('e2e-race-entry');
-  await click('[data-act=start]');
-  for (let i = 0; i < 120 && !(await exists('.race-result')); i++) { if (i === 12) await shot('e2e-race-run'); await sleep(1000); }
-  assert(await exists('.race-result'), 'race finished → result');
-  await shot('e2e-race-result');
-  const rs = await ev(`window.__raceStats`); console.log('race stats', JSON.stringify(rs));
-  const st6 = await ev(`JSON.parse(localStorage.getItem('mathdrift.save'))`);
-  assert(st6.race.fuel === fuel0 - 1, `fuel used ${fuel0} → ${st6.race.fuel}`);
-  assert(st6.race.runs === 1 && st6.race.best.ae86 > 60 && st6.race.bestLapAll > 20, 'race record saved ' + JSON.stringify(st6.race.best));
-  assert(st6.race.ghost && st6.race.ghost.rec.length > 300 && st6.race.ghost.car === 'ae86', 'ghost saved');
-  // 燃料0では走れない
-  await ev(`import(new URL('js/state.js', location.href).href).then(m => { m.state.race.fuel = 0; })`);
-  await ev(`location.hash='#/home'`); await sleep(300);
-  await ev(`location.hash='#/race'`); await sleep(500);
-  assert(await ev(`document.querySelector('[data-act=start]').disabled`) === true, 'start disabled with no fuel');
-
   // そのほかの画面
   for (const [h, n] of [['#/map', 'map'], ['#/chapter/g1-c5', 'chapter5'], ['#/notes', 'notes'], ['#/records', 'records'], ['#/settings', 'settings'], ['#/dealer', 'dealer'], ['#/attack', 'attack'], ['#/maint', 'maint'], ['#/home', 'home2']]) {
     await ev(`location.hash='${h}'`); await sleep(700);

@@ -86,7 +86,6 @@ export function homeScreen(app) {
         <span class="mb-say">「準備はできてる。作戦を頼むぞ」</span></a>` : `<a class="menu-big" href="#/map"><span class="mb-chara">${chara('kaito', 'smile')}</span><span class="mb-label en">ALL CLEAR</span><span class="mb-title">全ステップクリア！ 復習で★3を目指そう</span></a>`}
       <a class="menu-btn m-map" href="#/map"><span class="mi">🗺</span><b>コースマップ</b><small>章・ステップを選ぶ</small></a>
       <a class="menu-btn m-pit" href="#/pit"><span class="mi">🔧</span><b>ピットイン</b><small>復習・解き直し${wrongCount ? `<em class="badge">${wrongCount}</em>` : ''}</small></a>
-      <a class="menu-btn m-race" href="#/race"><span class="mi">🏁</span><b>オーバルレース</b><small>タイムアタック ⛽${state.race.fuel}</small></a>
       <a class="menu-btn m-garage" href="#/garage"><span class="mi">🚗</span><b>ガレージ</b><small>カスタム・車を買う</small></a>
       <a class="menu-btn m-note" href="#/notes"><span class="mi">📘</span><b>ノート</b><small>ポイントまとめ</small></a>
       <a class="menu-btn m-rec" href="#/records"><span class="mi">🏆</span><b>記録・実績</b><small>バッジ・成績</small></a>
