@@ -23,7 +23,7 @@ const plain = s => rubyText(s).replace(/<ruby>(.*?)<rt>(.*?)<\/rt><\/ruby>/g, '$
 for (const [s, w] of [['3本', '3ぼん'], ['6本', '6ぽん'], ['30分前', '30ぷんまえ'], ['1人', 'ひとり'], ['12人', '12にん'], ['負の数', 'ふのすう'], ['絶対値', 'ぜったいち'], ['取り消す', 'とりけす'], ['二等辺三角形', 'にとうへんさんかくけい'], ['表が出る', 'おもてがでる'], ['次の表', 'つぎのひょう'], ['空欄', 'くうらん'], ['コース上', 'コースじょう']]) if (plain(s) !== w) bad('ruby', s, plain(s), w);
 
 const texts = new Set(); const add = (...a) => a.flat().forEach(x => x && texts.add(String(x)));
-Object.values(problems).forEach(p => add(p.q, p.explain, p.options, p.items, p.hint, (p.fields || []).flatMap(f => [f.pre, f.unit]), p.unit, p.pre));
+Object.values(problems).forEach(p => add(p.q, p.explain, p.options, p.items, p.hint, (p.fields || []).flatMap(f => [f.pre, f.unit]), p.unit, p.pre, (p.guide || []).flat()));
 Object.values(steps).forEach(s => { add(s.title, s.hint); s.brief.forEach(b => add(b.h, b.b, b.ex)); });
 GLOSSARY.forEach(g => add(g));
 const un = {}; texts.forEach(t => uncovered(fmt(t)).forEach(k => un[k] = (un[k] || 0) + 1));

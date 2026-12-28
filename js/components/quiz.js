@@ -300,7 +300,7 @@ export function runQuiz(root, opts) {
       } else {
         const s = list[n]; el.dataset.saybox = '';
         el.innerHTML = s.info ? `${easyLines(splitSentences(s.info), new Set())}${sayBtn('きく')}<button class="btn btn-primary btn-block" data-gd="ok">わかった ▶</button>`
-          : `<div class="gd-q">${easyHTML('□に入る数は？')}</div>${easyLines([s.q], new Set())}${sayBtn('きく')}<div class="gd-opts">${s.options.map((o, i) => `<button class="choice" data-gd="${i}">${easyHTML(o)}</button>`).join('')}</div><div class="gd-msg"></div>`;
+          : `<div class="gd-q">${easyHTML(s.options?.every(o => /^[−＋]?[\d{]/.test(o)) ? '□に入る数は？' : '□に入るのは？')}</div>${easyLines([s.q], new Set())}${sayBtn('きく')}<div class="gd-opts">${s.options.map((o, i) => `<button class="choice" data-gd="${i}">${easyHTML(o)}</button>`).join('')}</div><div class="gd-msg"></div>`;
         if (s.options && !/□/.test(s.q)) $('.gd-q', el).remove();
       }
       box.appendChild(el);
@@ -316,7 +316,7 @@ export function runQuiz(root, opts) {
           const line = $('.ez-line', el), bx = $('.box', line);
           if (bx) bx.innerHTML = easyHTML(s.options[s.answer]);
           if (bx) line.dataset.say = encodeURIComponent(s.q.replace(/<span class="box">□<\/span>/, s.options[s.answer]));
-          $('.gd-opts', el).remove(); $('.gd-q', el)?.remove(); $('.gd-msg', el).textContent = '⭕ そのとおり！';
+          $('.gd-opts', el).remove(); $('.gd-q', el)?.remove(); $('.gd-msg', el).innerHTML = bx ? '⭕ そのとおり！' : `⭕ そのとおり！　<b>${easyHTML(s.options[s.answer])}</b>`;
           el.onclick = null; step();
         } else { sfx.tap(); b.disabled = true; $('.gd-msg', el).textContent = 'ちがうみたい。もういちど えらんでみよう。'; }
       };

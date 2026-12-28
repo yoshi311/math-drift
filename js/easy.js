@@ -34,6 +34,9 @@ export function splitQuestion(q) {
   let i = -1;
   s.forEach((x, k) => { if (ASK.test(x.replace(/<[^>]+>/g, '').trim())) i = k; });
   if (i < 0) i = Math.max(0, s.length - 1);
+  // 「計算しよう。」だけのときは、すぐ前の式の文も「きかれていること」に入れる
+  const bare = x => x.replace(/<[^>]+>/g, '');
+  if (i > 0 && i === s.length - 1 && /^[^\d＋−×÷？]*(計算しよう|まとめよう|書こう|簡単にしよう)。$/.test(bare(s[i]).replace(/^1つ/, '')) && /[＋−×÷]|\{.*\//.test(bare(s[i - 1]))) i--;
   const ask = s.slice(i);
   if (!/[ぁ-ん]/.test(ask.join(''))) ask.unshift('計算しよう。'); // 式だけで終わっている問題
   return { lines: s.slice(0, i), ask };
@@ -126,7 +129,7 @@ function exprWrongs(a) {
 }
 const inp = s => String(s).replace(/<=/g, '≦').replace(/>=/g, '≧');
 // 正解とみなされる・値が同じ・読めない式は使わない
-function isWrong(s, ans, kind, p) {
+export function isWrong(s, ans, kind, p) {
   if (/(^|[^\d.])0[a-zπ]|(^|[^\d.])1[a-zπ(]|\/1(?!\d)|\/0|\^1(?!\d)|--|\+-/.test(s)) return false;
   const g = gradeValue(inp(s), ans, kind, { ...p, loose: true, sign: false, frac: false });
   if (g.ok || /値は合って|読み|形で答え|入力/.test(g.msg || '')) return false;
@@ -166,10 +169,10 @@ export function makeChoices(p, rnd = shuffle) {
 }
 
 // ===== いっしょにとく：小さな問い =====
-// → [{ q, options:[…], answer } または { info }]。p.guide = [[問い, [選択肢], 正解の番号], …] があればそれを使う
+// → [{ q, options:[…], answer } または { info }]。p.guide = [[問い, 正解, まちがい, …] または '説明', …] があればそれを使う（選択肢はまぜて出す）
 const RESULT = /(＝|→)\s*(\{?[−＋]?\d+(?:\.\d+)?(?:\/\d+\})?)(?![\d.]*(?:<i>|[a-zA-Zπ^×÷/{(（:：]))([^＝→ぁ-ん]{0,8})$/;
 export function guideSteps(p) {
-  if (p.guide) return p.guide.map(([q, options, answer]) => ({ q, options, answer }));
+  if (p.guide) return p.guide.map(g => { if (typeof g === 'string') return { info: g }; const [q, right, ...w] = g, options = shuffle([right, ...w]); return { q: q.replace('□', '<span class="box">□</span>'), options, answer: options.indexOf(right) }; });
   const parts = p.explain.flatMap(splitSentences).flatMap(l => {
     // 「A → B → C」は、矢印ごとに分ける
     const s = []; let cur = '', d = 0;

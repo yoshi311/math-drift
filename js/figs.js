@@ -7,6 +7,17 @@ const txt = (x, y, s, o = {}) => `<text x="${x}" y="${y}" text-anchor="${o.a || 
 
 export function raw(w, h, inner) { return wrap(w, h, inner); }
 
+// パイプで作った枠を横につなげた図（sides：4＝正方形、3＝正三角形）。1個目と、あとから足す分を色で分ける
+export function frames({ sides = 4, n = 4 } = {}) {
+  const a = 80, x0 = 30, y0 = 16, y1 = y0 + (sides === 4 ? a : a * .866), P = []; let s = '';
+  const ln = (x1, y1_, x2, y2, c) => { s += `<line x1="${x1}" y1="${y1_}" x2="${x2}" y2="${y2}" stroke="${c}" stroke-width="6" stroke-linecap="round"/>`; };
+  if (sides === 4) for (let i = 0; i < n; i++) { const x = x0 + i * a, c = i ? (i % 2 ? Y : R) : C; if (!i) ln(x, y0, x, y1, c); ln(x + 7, y0, x + a - 7, y0, c); ln(x + 7, y1, x + a - 7, y1, c); ln(x + a, y0, x + a, y1, c); P.push(x + a / 2); }
+  else { const q = i => [x0 + i * a / 2, i % 2 ? y0 : y1]; for (let i = 0; i < n; i++) { const c = i ? (i % 2 ? Y : R) : C, [ax, ay] = q(i), [bx, by] = q(i + 1), [dx, dy] = q(i + 2); if (!i) ln(ax, ay, bx, by, c); ln(ax + 7, ay, dx - 7, dy, c); ln(bx, by, dx, dy, c); P.push(bx); } }
+  P.forEach((x, i) => { s += txt(x, y1 + 26, `${i + 1}個目`, { c: i ? (i % 2 ? Y : R) : C, fs: 13 }); });
+  const w = x0 + (sides === 4 ? n * a : (n + 1) * a / 2) + 50; s += txt(w - 26, (y0 + y1) / 2 + 6, '…', { fs: 24 });
+  return wrap(w, y1 + 38, s);
+}
+
 // 数直線
 export function numberLine({ min = -5, max = 5, step = 1, points = [], arrows = [], labelEvery = 1, width = 560 } = {}) {
   const pad = 30, w = width, h = 96, y = 50;

@@ -7,6 +7,9 @@ globalThis.CustomEvent = class { constructor(n) { this.type = n; } };
 const { GRADES, problems, steps } = await import('../data/curriculum/index.js');
 const { gradeValue } = await import('../js/mathfmt.js');
 
+const { review, DONE, len, MAXLEN } = await import('./review.mjs');
+const { splitSentences } = await import('../js/easy.js');
+
 let errors = 0, warns = 0;
 // 文章題で、状況を図で示したい問題（追いつき・過不足・割合の増減など）
 const STORYNEED = /追いつ|追いこ|往復|出会|すれちが|ずつ配|ずつだと|余り|余る|足りない|割引|[0-9]割|[0-9]％|[0-9]%|反対向き|同じ向き|ずつ減|ずつ使|使う。|手前から|先から|後ろから|歯数/;
@@ -51,6 +54,9 @@ for (const p of Object.values(problems)) {
   else if (p.q && !p.fig && !p.nofig && STORYNEED.test(p.q.replace(/<[^>]+>/g, ''))) warn(p.id, 'story figure? ' + p.q.replace(/<[^>]+>/g, '').slice(0, 60));
 }
 
+// 計算の正しさ・小さな問い（全章）と、文の長さ・1行1計算（見直しが終わった章）
+for (const p of Object.values(problems)) review(p, err, DONE.some(c => p.id.startsWith(c + '-')));
+for (const st of Object.values(steps)) if (DONE.some(c => st.id.startsWith(c + '-'))) for (const t of [st.hint, ...st.brief.map(b => b.b)]) for (const s of splitSentences(t)) if (len(s) > MAXLEN) err(st.id, `説明の文が長い(${len(s)}): ` + s);
 let total = 0;
 for (const g of GRADES) {
   for (const ch of g.chapters) {
