@@ -10,7 +10,7 @@ export function defaultConfig(car) {
   const s = SHAPES[car.id] || {};
   return {
     color: car.color, color2: car.color2 || '#111111', tone: !!car.tone,
-    wheel: s.wheel || (car.year < 1990 ? 'steel' : 'mesh'), wcolor: '#c9ced6', inch: s.inch || 15,
+    wheel: 'stock', wcolor: '#c9ced6', inch: s.inch || 15,
     height: 0, lip: 0, skirt: 0, wing: 0, bonnet: false, livery: 'none', tint: 0, neon: null, number: 86,
   };
 }
@@ -262,8 +262,8 @@ export function flatSVG(carId, cfg, opts = {}) {
   <ellipse cx="${f1(mid)}" cy="${G + 1.5}" rx="${f1(Lp * .52)}" ry="5" fill="rgba(0,0,0,.6)"/>
   <ellipse cx="${f1(mid)}" cy="${G + 1}" rx="${f1(Lp * .4)}" ry="2.5" fill="rgba(0,0,0,.7)"/>
   <g clip-path="url(#${uid}body)"><circle cx="${f1(rwx)}" cy="${f1(archY)}" r="${f1(archR)}" fill="url(#${uid}well)"/><circle cx="${f1(fwx)}" cy="${f1(archY)}" r="${f1(archR)}" fill="url(#${uid}well)"/></g>
-  ${wheel(rwx, wcy, R, rr, cfg.wheel, cfg.wcolor, uid)}
-  ${wheel(fwx, wcy, R, rr, cfg.wheel, cfg.wcolor, uid)}
+  ${wheel(rwx, wcy, R, rr, cfg.wheel === 'stock' ? S.wheel || 'steel' : cfg.wheel, cfg.wcolor, uid)}
+  ${wheel(fwx, wcy, R, rr, cfg.wheel === 'stock' ? S.wheel || 'steel' : cfg.wheel, cfg.wcolor, uid)}
   <g mask="url(#${uid}arch)">
     <path d="${body}" fill="${col}"/>
     <g clip-path="url(#${uid}body)">
@@ -291,7 +291,7 @@ export function flatSVG(carId, cfg, opts = {}) {
 
 // ===== 3D画像への差し替え =====
 // まず平面のSVGを返し、3Dの静止画ができしだい同じ場所を <img> に置きかえる
-const V3D = 'v11';
+const V3D = 'v12';
 let use3d = null, car3dMod = null;
 const queue = [];
 let running = false;
@@ -310,13 +310,13 @@ async function pump() {
       const job = queue.shift();
       if (!document.querySelector(`[data-c3d="${job.key}"]`)) continue;
       const url = await car3dMod.renderCarImage(job.key, job.carId, job.cfg, job.view, job.w, job.h);
-      document.querySelectorAll(`[data-c3d="${job.key}"]`).forEach(el => { el.outerHTML = imgTag(url, job.name, job.view); });
+      document.querySelectorAll(`[data-c3d="${job.key}"]`).forEach(el => { el.outerHTML = imgTag(url, job.name, job.view, job.w > 800); });
       await new Promise(r => setTimeout(r, 0));
     }
   } catch (e) { console.warn('3D描画に失敗したため平面表示にします', e); use3d = false; }
   running = false;
 }
-const imgTag = (url, name, view) => `<img class="car-svg car3d ${view === 'side' ? 'side' : ''}" src="${url}" alt="${name}" draggable="false">`;
+const imgTag = (url, name, view, big) => `<img class="car-svg car3d ${view === 'side' ? 'side' : ''} ${big ? 'big' : ''}" src="${url}" alt="${name}" draggable="false">`;
 
 export function carSVG(carId, cfg, opts = {}) {
   const car = carById(carId);
@@ -328,7 +328,7 @@ export function carSVG(carId, cfg, opts = {}) {
   const { engine, tire, ...vis } = c; // 見た目に関係ない性能パーツは、画像キャッシュのキーから外す
   const key = hash(V3D + car.id + JSON.stringify(vis) + view + w);
   const hit = car3dMod && car3dMod.cachedImage(key);
-  if (hit) return imgTag(hit, car.name, view);
+  if (hit) return imgTag(hit, car.name, view, w > 800);
   queue.push({ key, carId: car.id, cfg: c, view, w, h, name: car.name });
   setTimeout(pump, 0);
   return flat.replace('<svg class="car-svg"', `<svg class="car-svg c3d-wait" data-c3d="${key}"`);

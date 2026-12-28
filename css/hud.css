@@ -247,6 +247,8 @@ img.car3d{display:block;width:100%;height:auto;animation:fade .35s}
 .c3d-wait{opacity:.35;filter:blur(1px)}
 .gv-car.is3d{cursor:grab;touch-action:none}
 .car3d-view{width:100%;display:block}
+/* 床の映り込みの端をぼかして背景になじませる */
+img.car3d.big,.car3d-view{-webkit-mask-image:linear-gradient(to top,transparent 0,#000 16%),linear-gradient(to right,transparent 0,#000 9%,#000 91%,transparent 100%);-webkit-mask-composite:source-in;mask-image:linear-gradient(to top,transparent 0,#000 16%),linear-gradient(to right,transparent 0,#000 9%,#000 91%,transparent 100%);mask-composite:intersect;filter:none!important}
 .lane-car img.car3d{width:96px;height:44px}
 
 /* ===== キャラ立ち絵（イラスト画像・背景は切り抜き済み） ===== */

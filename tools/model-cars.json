@@ -6,7 +6,16 @@
   "glass": [
    "esta80_glass_clear",
    "esta80_glass"
-  ]
+  ],
+  "noWheel": "coupe|backface",
+  "drop": "^(esta80_running(\\.002)?|material)$",
+  "recolor": {
+   ".002": [
+    0.35,
+    0.35,
+    0.37
+   ]
+  }
  },
  "ae86l": {
   "fwd": "+z",
@@ -15,7 +24,9 @@
   ],
   "glass": [
    "Windows"
-  ]
+  ],
+  "noWheel": "Interior|Seatbelt|Trim|Secondary|Shadow",
+  "keep": "02_Secondary"
  },
  "ct9a": {
   "paint": [
@@ -23,7 +34,8 @@
   ],
   "glass": [
    "Glass_Material"
-  ]
+  ],
+  "noWheel": "Black_Paint"
  },
  "fd3s": {
   "paint": [
@@ -39,7 +51,9 @@
   ],
   "glass": [
    "Honda_CivicTypeRVaris_2017Window_Material"
-  ]
+  ],
+  "rMax": 1.05,
+  "noWheel": "2017Base_|LightA"
  },
  "gc8": {
   "fwd": "-z",
@@ -47,19 +61,132 @@
    "Body1Mtl"
   ],
   "tex": 512,
-  "target": 130000
+  "target": 130000,
+  "glass": [
+   "Meshpart12Mtl",
+   "Meshpart3Mtl"
+  ],
+  "noWheel": "Body2|CarBattery|Union|Meshpart(19|24|27)"
  },
  "gr86": {
   "fwd": "-x",
   "paint": [
    "Paint2Mtl",
    "Paint1Mtl"
+  ],
+  "glass": [
+   "Wind1Mtl"
+  ],
+  "noWheel": "Bumper|engine|Body0451"
+ },
+ "gryaris": {
+  "vcol": {
+   "0.74": {
+    "name": "Interior",
+    "color": [
+     0.022,
+     0.022,
+     0.024
+    ],
+    "rough": 0.6
+   },
+   "0.00": {
+    "name": "Black",
+    "color": [
+     0.012,
+     0.012,
+     0.013
+    ],
+    "rough": 0.45
+   },
+   "0.35": {
+    "name": "Paint",
+    "color": [
+     0.35,
+     0.35,
+     0.35
+    ]
+   },
+   "0.13": {
+    "name": "Rubber",
+    "color": [
+     0.02,
+     0.02,
+     0.02
+    ],
+    "rough": 0.85
+   },
+   "0.21": {
+    "name": "Glass",
+    "color": [
+     0.02,
+     0.03,
+     0.04
+    ],
+    "rough": 0.05,
+    "alpha": 0.85
+   },
+   "0.50": {
+    "name": "Chrome",
+    "color": [
+     0.6,
+     0.6,
+     0.62
+    ],
+    "rough": 0.2,
+    "metal": 1
+   },
+   "0.53": {
+    "name": "RedLens",
+    "color": [
+     0.35,
+     0.01,
+     0.02
+    ],
+    "rough": 0.15
+   },
+   "0.93": {
+    "name": "Red",
+    "color": [
+     0.75,
+     0.02,
+     0.03
+    ],
+    "rough": 0.35
+   },
+   "1.00": {
+    "name": "Lamp",
+    "color": [
+     0.9,
+     0.92,
+     0.95
+    ],
+    "rough": 0.1
+   }
+  },
+  "fixWind": true,
+  "toLens": [
+   {
+    "mat": "Interior",
+    "min": [
+     -1.1,
+     0.55,
+     3.05
+    ],
+    "max": [
+     1.1,
+     0.98,
+     4.1
+    ]
+   }
   ]
  },
- "gryaris": {},
  "lfa": {
   "paint": [
    "Metallic"
+  ],
+  "glass": [
+   "Translucent"
   ]
  },
  "na6": {
@@ -68,7 +195,8 @@
   ],
   "glass": [
    "Material.010"
-  ]
+  ],
+  "noWheel": "Material.005"
  },
  "nsx": {
   "paint": [
@@ -82,11 +210,41 @@
   "fwd": "-z",
   "paint": [
    "Meshpart8Mtl"
-  ]
+  ],
+  "noWheel": "Meshpart3Mtl",
+  "cut": [
+   {
+    "mat": "Meshpart3Mtl",
+    "min": [
+     -2,
+     -1,
+     -1
+    ],
+    "max": [
+     2,
+     0.27,
+     0.34
+    ]
+   }
+  ],
+  "glass": [
+   "Meshpart5Mtl",
+   "Meshpart12Mtl"
+  ],
+  "recolor": {
+   "Meshpart25Mtl": [
+    0.05,
+    0.05,
+    0.05
+   ]
+  }
  },
  "r34": {
   "paint": [
    "Material.001"
+  ],
+  "glass": [
+   "Material.006"
   ]
  },
  "r35": {
@@ -95,22 +253,37 @@
   ],
   "glass": [
    "NNissan_GTRTNR0_2017Window_Material1"
-  ]
+  ],
+  "noWheel": "Coloured|LightA"
  },
  "s30": {
   "paint": [
    "280z_CarPaint"
+  ],
+  "steer": {
+   "tire": "SSR_Tire",
+   "mat": "SSR_|Brakes",
+   "az": 3.06
+  },
+  "wheelMat": "^SSR_",
+  "noWheel": "Carbon|Blackout",
+  "glass": [
+   "280z_Windows"
   ]
  },
  "t2000gt": {
   "up": "+z",
-  "fwd": "+y",
+  "fwd": "-y",
   "paint": [
    "carpaint"
   ],
   "glass": [
    "windowglass"
-  ]
+  ],
+  "noWheel": "^black$",
+  "drop": "^Material__[1-4]$",
+  "lock": true,
+  "err": 0.0015
  },
  "kpgc10": {
   "paint": [
@@ -124,6 +297,10 @@
  "rz34": {
   "paint": [
    "UvPaint1Mtl"
+  ],
+  "fwd": "-z",
+  "glass": [
+   "BodyWindows1Mtl"
   ]
  },
  "s15": {
@@ -137,6 +314,7 @@
   ],
   "tex": 512,
   "rMax": 1.08,
-  "rPad": 1.01
+  "rPad": 1.01,
+  "noWheel": "Suspension|Undercarriage|FuseBox"
  }
 }

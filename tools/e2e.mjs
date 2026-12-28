@@ -175,6 +175,10 @@ async function runQuizToEnd(wrongIdx = new Set(), label = '') {
   const st3b = await ev(`JSON.parse(localStorage.getItem('mathdrift.save'))`);
   assert(st3b.garage.ownedCars.includes('lfa'), 'LFA unlocked (g2 final)');
 
+  // 残っている部品箱を閉じる（以降の画面写真がかくれないように）
+  await sleep(1000); await ev(`document.querySelectorAll('.modal [data-i="0"]').forEach(b => b.click())`); await sleep(700);
+  if (await exists('.story')) { await click('.story-skip'); await sleep(500); }
+
   // ガレージ：パーツ購入
   await ev(`location.hash='#/garage'`); await sleep(500);
   await click('[data-tab=wing]'); await sleep(100);
@@ -186,7 +190,7 @@ async function runQuizToEnd(wrongIdx = new Set(), label = '') {
   else await click('[data-id="neon-cyan"]'); // 部品箱ですでに持っているとき
   await sleep(500);
   await click('[data-tab=susp]'); await sleep(100);
-  await shot('e2e-garage');
+  await sleep(3000); await shot('e2e-garage');
   const st4 = await ev(`JSON.parse(localStorage.getItem('mathdrift.save'))`);
   assert(st4.garage.ownedParts.includes('wing-3') && st4.garage.cars.ae86?.wing === 3, 'GT wing bought & equipped');
 
@@ -195,7 +199,7 @@ async function runQuizToEnd(wrongIdx = new Set(), label = '') {
   const mod = `import(new URL('js/state.js', location.href).href)`;
   const f0 = (await sv()).race.fuel; assert(f0 >= 1, 'fuel from study ' + f0);
   await ev(`location.hash='#/race'`); await sleep(600);
-  await shot('e2e-race-entry');
+  await sleep(3000); await shot('e2e-race-entry');
   await click('[data-act=start]'); for (let i = 0; i < 40 && !(await exists('.rc-hud')); i++) await sleep(500);
   assert(await exists('.rc-hud'), 'race started');
   await click('.rc-exit'); await sleep(400); await click('.modal [data-i="1"]'); await sleep(600);
