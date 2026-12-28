@@ -1,14 +1,14 @@
 // 見直しが終わった章の、文の長さ・1行1計算・小さな問いの検査。validate.mjs から呼ぶ
 import { splitSentences, splitQuestion, isWrong } from '../js/easy.js';
-export const DONE = ['g1-c1', 'g1-c2', 'g1-c3', 'g1-c4'];
+export const DONE = ['g1-c1', 'g1-c2', 'g1-c3', 'g1-c4', 'g1-c5', 'g1-c6'];
 export const MAXLEN = 40;
 export const plain = s => String(s).replace(/&lt;/g, '＜').replace(/&gt;/g, '＞').replace(/<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '');
 export const len = s => plain(s).replace(/[{}\s]/g, '').length;
 // 数だけの式を計算する（計算できなければ null）
 export function calc(src) {
-  let s = plain(src).replace(/[\s　]/g, '');
-  if (!s || !/\d/.test(s) || !/^[\d.＋−×÷()（）{}\/^]+$/.test(s)) return null;
-  s = s.replace(/（/g, '(').replace(/）/g, ')').replace(/\{/g, '((').replace(/\}/g, '))').replace(/＋/g, '+').replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/').replace(/(\)\))(?=[\d(])/g, '$1*');
+  let s = plain(src).replace(/[\s　]/g, '').replace(/([\d)}])π/g, '$1×π');
+  if (!s || !/\d/.test(s) || !/^[\d.＋−×÷()（）{}\/^π]+$/.test(s)) return null;
+  s = s.replace(/（/g, '(').replace(/）/g, ')').replace(/\{/g, '((').replace(/\}/g, '))').replace(/＋/g, '+').replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/').replace(/π/g, Math.PI).replace(/(\)\))(?=[\d(])/g, '$1*');
   s = s.replace(/\(\(([^()]*)\/([^()/]*)\)\)/g, '(($1)/($2))');
   s = s.replace(/(\((?:[^()]|\([^()]*\))*\)|\d+(?:\.\d+)?)\^(\d+)/g, 'Math.pow($1,$2)');
   try { const v = Function('return ' + s.replace(/--/g, '- -').replace(/\+\+/g, '+ +'))(); return Number.isFinite(v) ? v : null; } catch { return null; }
@@ -16,7 +16,10 @@ export function calc(src) {
 // 「A＝B＝C」の左右が同じ値か
 export function badEq(line) {
   for (const part of plain(line).split(/[、。→：\n　？]/)) {
-    const v = part.split('＝').map(calc);
+    // 単位がどれも同じときだけ、単位をとってくらべる（100cm＝1m はくらべない）
+    const U = /(mm|cm|km|m|L|°)([²³]?)$/, sides = part.split('＝').map(x => x.trim());
+    const same = new Set(sides.map(x => (x.match(U) || [''])[0]).filter(Boolean)).size === 1;
+    const v = sides.map(x => calc(same ? x.replace(U, '') : x));
     for (let i = 1; i < v.length; i++) if (v[i] != null && v[i - 1] != null && Math.abs(v[i] - v[i - 1]) > 1e-9) return part;
   }
   return null;

@@ -149,8 +149,9 @@ export function solid(kind, lab = {}) {
     return wrap(300, 210, s);
   }
   if (kind === 'sphere') {
-    s += `<circle cx="140" cy="110" r="80" fill="rgba(0,229,255,.08)" stroke="${C}" stroke-width="2.5"/><ellipse cx="140" cy="110" rx="80" ry="20" fill="none" stroke="${M}" stroke-dasharray="6 5"/>` + L(140, 110, 220, 110, 1) + `<circle cx="140" cy="110" r="3" fill="${T}"/>`;
+    s += `<circle cx="140" cy="110" r="80" fill="rgba(0,229,255,.08)" stroke="${C}" stroke-width="2.5"/><ellipse cx="140" cy="110" rx="80" ry="20" fill="none" stroke="${M}" stroke-dasharray="6 5"/>` + L(lab.d ? 60 : 140, 110, 220, 110, 1) + `<circle cx="140" cy="110" r="3" fill="${T}"/>`;
     if (lab.r) s += txt(180, 102, lab.r, { c: Y });
+    if (lab.d) s += txt(140, 100, lab.d, { c: Y });
     return wrap(280, 220, s);
   }
   return '';

@@ -13,7 +13,7 @@ export function toSpeech(src) {
     t = t.replace(new RegExp(`([0-9}）)] ?|[a-zπ] |何)${e}([²³]|\\^[23])?${u.length === 1 ? '(?![A-Za-z^²³/])' : '(?![A-Za-z])'}${u.length === 1 ? '(?![＋−×÷＝])' : ''}`, 'g'), (_, n, p) => n + (p ? (/[²2]/.test(p) ? '平方' : '立方') : '') + y);
   }
   t = t.replace(/\{([^{}]+?)\/([^{}]+?)\}/g, (_, a, b) => `${b} 分の ${a} `);
-  t = t.replace(/\^\(([^()]+)\)/g, '^$1').replace(/²/g, '^2').replace(/³/g, '^3').replace(/([0-9a-zA-Zπℓ）)])\^([0-9]+|[a-z]|しかく)/g, '$1の$2乗 ');
+  t = t.replace(/\^\(([^()]+)\)/g, '^$1').replace(/²/g, '^2').replace(/³/g, '^3').replace(/([0-9a-zA-Zπℓ径）)])\^([0-9]+|[a-z]|しかく)/g, '$1の$2乗 ');
   t = t.replace(/∠([A-Za-z]+)/g, (_, a) => '角' + letters(a)).replace(/△([A-Z]+)/g, (_, a) => '三角形' + letters(a)).replace(/▱([A-Z]+)/g, (_, a) => '平行四辺形' + letters(a));
   // 記号（−は、前に数や文字があれば「ひく」、なければ「マイナス」）
   t = t.replace(/([0-9a-zA-Zπ）)乗])\s*−/g, '$1 ひく ').replace(/−/g, 'マイナス').replace(/([0-9a-zA-Zπ）)乗])\s*＋/g, '$1 たす ').replace(/＋/g, 'プラス');
