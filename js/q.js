@@ -9,6 +9,8 @@ export const O = (q, items, explain, o = {}) => ({ type: 'order', q, items, expl
 // fields: [[pre, answer, unit?], ...]
 export const F = (q, fields, explain, o = {}) => ({
   type: 'fields', q,
-  fields: fields.map(f => ({ pre: f[0], answer: f[1], unit: f[2] || '', kind: /[a-z]/.test(String(f[1])) ? 'expr' : 'num' })),
+  fields: fields.map(f => ({ pre: f[0], answer: f[1], unit: f[2] || '', kind: /[a-z√±]/.test(String(f[1])) ? 'expr' : 'num' })),
   explain: ex(explain), ...o
 });
+// 2次方程式の2つの解。どちらの欄に、どちらを書いてもよい
+export const S = (q, [a, b], explain, o = {}) => F(q, [['<i>x</i> ＝', a], ['<i>x</i> ＝', b]], explain, { anyOrder: true, ...o });

@@ -20,3 +20,7 @@
 ## コース
 - 東京湾アクアラインの海底トンネル：最も深いところで海面下約60m
 - 箱根の峠道：標高差 数百m
+
+## 中3で追加した車（検索で確認した値。メーカーの一次資料ではない）
+- FC3S（後期・1989年）：4335×1690×1270mm、ホイールベース2430mm、205ps、1250kg（1270kgとする資料もある） https://carfromjapan.com/specifications/mazda/savanna-rx-7/5813aafd2afaa2c4b286b0b5
+- KPGC110（1973年）：全長4460×全幅1695mm、160ps、生産197台 https://auto.ae/blog/car/purchase/nissan/nissan-skyline-iv-c110/nissan-skyline-ht-2000gt-r/22295 。重さ1145kgとホイールベース2610mmは、一般に知られている値（検索では確認できず）

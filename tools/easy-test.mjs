@@ -55,5 +55,5 @@ if (show) {
   for (let i = 0; i < all.length; i += 37) { const p = all[i], q = E.splitQuestion(p.q); console.log('\n' + p.id, p.type, '\n  文', q.lines, '\n  問', q.ask, '\n  択', (E.makeChoices(p) || []).map(c => (c.ok ? '○' : '') + c.label).join(' ｜ '), '\n  元', p.explain, '\n  小', E.guideSteps(p).map(s => s.info ? '説明：' + s.info : s.q.replace(/<[^>]+>/g, '') + ' [' + s.options.join(', ') + '] ' + s.answer)); }
   console.log(maxAsk.sort((a, b) => b[0] - a[0]).slice(0, 12));
 }
-console.log(`3択 ${tot - no3}/${tot}問　計算の小さな問いがある問題 ${guided}/1344（全部で${blanks}個）　${ng ? 'NG ' + ng : 'ALL OK'}`);
+console.log(`3択 ${tot - no3}/${tot}問　計算の小さな問いがある問題 ${guided}/${Object.keys(problems).length}（全部で${blanks}個）　${ng ? 'NG ' + ng : 'ALL OK'}`);
 process.exit(ng ? 1 : 0);

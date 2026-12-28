@@ -10,7 +10,10 @@ import { raceScreen } from './screens/race.js';
 import { garageScreen, dealerScreen } from './screens/garage.js';
 import { showTerm, sayItems } from './easy.js';
 import { speak, stopSpeech } from './speech.js';
+import { CARS } from '../data/cars.js';
 import { recordsScreen, settingsScreen, applySettings } from './screens/misc.js';
+// あとから追加された車：もう勝っているライバルの車は、ガレージに入れておく
+for (const c of CARS) if (state.battles[c.unlock]?.cleared && !state.garage.ownedCars.includes(c.id)) state.garage.ownedCars.push(c.id);
 
 applySettings();
 

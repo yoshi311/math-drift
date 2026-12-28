@@ -89,6 +89,14 @@ export const CARS = [
     color: '#e8e8ea', unlock: 'g2-c7',
     desc: '天使の咆哮と呼ばれるV10。湾岸の最終決戦で手に入る1台。',
     shape: { L: 345, rw: .17, fw: .80, roofY: 88, rws: .12, roofR: .34, roofF: .55, ws: .65, deckY: 110, hoodY: 118, noseY: 124, round: true } },
+  { id: 'fc3s', name: 'サバンナ RX-7 FC3S', maker: 'MAZDA', year: 1989, tag: 'スポーツ', drive: 'FR', ps: 205, kg: 1250,
+    color: '#f4f4f2', unlock: 'g3-c1',
+    desc: 'ロータリーターボの2代目RX-7。リトラクタブルライトの人気者。',
+    shape: { L: 345, rw: .17, fw: .80, roofY: 88, rws: .10, roofR: .34, roofF: .55, ws: .67, deckY: 110, hoodY: 122, noseY: 130, popup: true } },
+  { id: 'kpgc110', name: 'スカイライン GT-R KPGC110（ケンメリ）', maker: 'NISSAN', year: 1973, tag: '伝説', drive: 'FR', ps: 160, kg: 1145,
+    color: '#c9ccd0', price: 50000, market: '数千万円以上',
+    desc: '作られたのは、わずか197台。まぼろしと呼ばれるGT-R。',
+    shape: { L: 350, rw: .18, fw: .80, roofY: 82, rws: .15, roofR: .34, roofF: .58, ws: .69, deckY: 104, hoodY: 110, noseY: 113, sharp: true, roundLight: true } },
 ];
 
 export const carById = id => CARS.find(c => c.id === id) || CARS[0];

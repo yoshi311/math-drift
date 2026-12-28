@@ -1,16 +1,17 @@
 // 見直しが終わった章の、文の長さ・1行1計算・小さな問いの検査。validate.mjs から呼ぶ
 import { splitSentences, splitQuestion, isWrong } from '../js/easy.js';
-export const DONE = ['g1-c1', 'g1-c2', 'g1-c3', 'g1-c4', 'g1-c5', 'g1-c6', 'g1-c7', 'g2-c1', 'g2-c2','g2-c3','g2-c4','g2-c5','g2-c6','g2-c7'];
+export const DONE = ['g1-c1', 'g1-c2', 'g1-c3', 'g1-c4', 'g1-c5', 'g1-c6', 'g1-c7', 'g2-c1', 'g2-c2','g2-c3','g2-c4','g2-c5','g2-c6','g2-c7','g3-c1','g3-c2'];
 export const MAXLEN = 40;
 export const plain = s => String(s).replace(/&lt;/g, '＜').replace(/&gt;/g, '＞').replace(/<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '');
 export const len = s => plain(s).replace(/[{}\s]/g, '').length;
 // 数だけの式を計算する（計算できなければ null）
 export function calc(src) {
-  let s = plain(src).replace(/[\s　]/g, '').replace(/([\d)}])π/g, '$1×π');
-  if (!s || !/\d/.test(s) || !/^[\d.＋−×÷()（）{}\/^π]+$/.test(s)) return null;
+  let s = plain(src).replace(/[\s　]/g, '').replace(/([\d)}])π/g, '$1×π').replace(/√\[([^\]]*)\]/g, '√($1)').replace(/([\d)}])√/g, '$1×√');
+  if (!s || !/\d/.test(s) || !/^[\d.＋−×÷()（）{}\/^π√]+$/.test(s)) return null;
   s = s.replace(/（/g, '(').replace(/）/g, ')').replace(/\{/g, '((').replace(/\}/g, '))').replace(/＋/g, '+').replace(/−/g, '-').replace(/×/g, '*').replace(/÷/g, '/').replace(/π/g, Math.PI).replace(/(\)\))(?=[\d(])/g, '$1*');
   s = s.replace(/\(\(([^()]*)\/([^()/]*)\)\)/g, '(($1)/($2))');
   s = s.replace(/(\((?:[^()]|\([^()]*\))*\)|\d+(?:\.\d+)?)\^(\d+)/g, 'Math.pow($1,$2)');
+  s = s.replace(/√(\d+(?:\.\d+)?)/g, 'Math.sqrt($1)').replace(/√\(/g, 'Math.sqrt(');
   try { const v = Function('return ' + s.replace(/--/g, '- -').replace(/\+\+/g, '+ +'))(); return Number.isFinite(v) ? v : null; } catch { return null; }
 }
 // 「A＝B＝C」の左右が同じ値か

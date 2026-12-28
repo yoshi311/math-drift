@@ -2,13 +2,14 @@
 import { esc } from './util.js';
 
 // データ中の簡易記法を HTML に変換
-//  {a/b} → 分数, x^2 → 上付き, \n → 改行
+//  {a/b} → 分数, x^2 → 上付き, √12・√[(−3)^2] → 線つきの√, \n → 改行
 export function fmt(s) {
   if (s == null) return '';
   let t = String(s);
   t = t.replace(/\{([^{}]+?)\/([^{}]+?)\}/g, (_, a, b) => `<span class="frac"><span>${a}</span><span>${b}</span></span>`);
   t = t.replace(/\^\(([^()]+)\)/g, '<sup>$1</sup>');
   t = t.replace(/\^(-?[0-9]+|[a-zA-Z])/g, '<sup>$1</sup>');
+  if (t.includes('√')) { const r = x => `<span class="sqrt">√<span class="rad">${x}</span></span>`; t = t.replace(/√\[([^\]]*)\]/g, (_, x) => r(x)).replace(/√(\d+(?:\.\d+)?|<i>[a-z]<\/i>|[a-z□])/g, (_, x) => r(x)); }
   t = t.replace(/\n/g, '<br>');
   return t;
 }
@@ -42,16 +43,17 @@ function tokenize(src) {
     if (/[0-9.]/.test(c)) { let j = i; while (j < s.length && /[0-9.]/.test(s[j])) j++; toks.push({ t: 'num', v: parseFloat(s.slice(i, j)) }); i = j; continue; }
     if (/[a-zπ]/.test(c)) { toks.push({ t: 'var', v: c }); i++; continue; }
     if ('+-*/^'.includes(c)) { toks.push({ t: 'op', v: c }); i++; continue; }
+    if (c === '√') { toks.push({ t: 'rt' }); i++; continue; }
     if (c === '(') { toks.push({ t: 'lp' }); i++; continue; }
     if (c === ')') { toks.push({ t: 'rp' }); i++; continue; }
     throw new Error('bad char ' + c);
   }
   return toks;
 }
-function parse(src) {
+export function parse(src) {
   const toks = tokenize(src); let p = 0;
   const peek = () => toks[p];
-  const isStart = t => t && (t.t === 'num' || t.t === 'var' || t.t === 'lp');
+  const isStart = t => t && (t.t === 'num' || t.t === 'var' || t.t === 'lp' || t.t === 'rt');
   function expr() {
     const terms = [term()];
     while (peek() && peek().t === 'op' && (peek().v === '+' || peek().v === '-')) {
@@ -85,6 +87,7 @@ function parse(src) {
     if (!t) throw new Error('eof');
     if (t.t === 'num') return { k: 'num', v: t.v };
     if (t.t === 'var') return { k: 'var', v: t.v };
+    if (t.t === 'rt') return { k: 'sqrt', a: atom() };
     if (t.t === 'lp') { const e = expr(); if (!toks[p] || toks[p].t !== 'rp') throw new Error('paren'); p++; return e; }
     throw new Error('unexpected');
   }
@@ -92,10 +95,11 @@ function parse(src) {
   if (p !== toks.length) throw new Error('trailing');
   return tree;
 }
-function evalTree(n, env) {
+export function evalTree(n, env) {
   switch (n.k) {
     case 'num': return n.v;
     case 'var': return n.v === 'π' ? Math.PI : env[n.v];
+    case 'sqrt': return Math.sqrt(evalTree(n.a, env));
     case 'neg': return -evalTree(n.a, env);
     case 'sum': return n.a.reduce((s, x) => s + evalTree(x, env), 0);
     case 'mul': return evalTree(n.a, env) * evalTree(n.b, env);
@@ -105,6 +109,31 @@ function evalTree(n, env) {
   return NaN;
 }
 function termCount(n) { return n.k === 'sum' ? n.a.length : 1; }
+// かけ算の形のときの、かっこの部分（2乗は2つと数える）
+function sumFactors(n) {
+  if (n.k === 'sum') return [n];
+  if (n.k === 'neg') return sumFactors(n.a);
+  if (n.k === 'mul') return [...sumFactors(n.a), ...sumFactors(n.b)];
+  if (n.k === 'pow' && n.b.k === 'num') return Array.from({ length: n.b.v }, () => sumFactors(n.a)).flat();
+  return [];
+}
+const coefOf = n => n.k === 'num' ? n.v : n.k === 'neg' ? coefOf(n.a) : n.k === 'mul' ? coefOf(n.a) * coefOf(n.b) : 1;
+const varsIn = n => n.k === 'var' ? [n.v] : n.k === 'pow' ? varsIn(n.a) : n.k === 'neg' ? varsIn(n.a) : n.k === 'mul' ? [...varsIn(n.a), ...varsIn(n.b)] : [];
+// かっこの中に、まだ共通な数や文字がある
+function hasCommon(sum) {
+  const cs = sum.a.map(coefOf); if (cs.every(Number.isInteger) && cs.reduce((g, c) => gcd(g, c), 0) > 1) return true;
+  const vs = sum.a.map(varsIn); return vs[0].some(v => vs.every(l => l.includes(v)));
+}
+// √の形の直し方（なければ null）
+const squareIn = n => { for (let k = 2; k * k <= n; k++) if (n % (k * k) === 0) return true; return false; };
+function rootMsg(raw, a) {
+  if (!raw.includes('√')) return null;
+  if (/\/\(?[^)+]*√/.test(raw) && !/\/\(?[^)+]*√/.test(a)) return '値は合っているけど、分母の√をなくそう（有理化しよう）';
+  if (/√\d+√/.test(raw)) return '値は合っているけど、√を1つにまとめよう';
+  for (const m of raw.matchAll(/√(\d+)/g)) if (squareIn(+m[1]) && !a.includes(m[0])) return '値は合っているけど、√の中をもっと小さくできるよ';
+  const f = raw.match(/^-?(\d+)√\d+\/(\d+)$/); if (f && gcd(+f[1], +f[2]) > 1) return '値は合っているけど、約分しよう';
+  return null;
+}
 function varsOf(s) { return [...new Set((s.match(/[a-z]/g) || []))]; }
 
 const REL = /(<=|>=|≦|≧|=|<|>)/;
@@ -177,6 +206,19 @@ export function gradeNum(input, answer, opt = {}) {
 export function gradeExpr(input, answer, opt = {}) {
   const answers = Array.isArray(answer) ? answer : [answer];
   const raw = input.replace(/−/g, '-');
+  // ± をふくむ答え：＋のときと−のときの2つに分けてくらべる
+  if (answers.some(a => String(a).includes('±'))) {
+    const two = s => [s.replace(/±/g, '+'), s.replace(/±/g, '-')];
+    try {
+      for (const a of answers) {
+        const [p, m] = two(String(a));
+        if (!raw.includes('±')) { if (exprEquivalent(raw, p) || exprEquivalent(raw, m)) return { ok: false, msg: 'おしい！ 答えは ＋ と − の2つあるよ' }; continue; }
+        const [x, y] = two(raw);
+        if ((exprEquivalent(x, p) && exprEquivalent(y, m)) || (exprEquivalent(x, m) && exprEquivalent(y, p))) { const msg = opt.loose ? null : rootMsg(raw, String(a)); return msg ? { ok: false, msg } : { ok: true }; }
+      }
+    } catch { return { ok: false, msg: '式の形がおかしいみたい。かっこや記号をチェック！' }; }
+    return { ok: false };
+  }
   let firstMsg = null;
   try {
     for (const a of answers) {
@@ -186,10 +228,19 @@ export function gradeExpr(input, answer, opt = {}) {
       let msg = null;
       if (!opt.loose) {
         if (/[×÷*]/.test(raw) && !/[×÷*]/.test(a)) msg = '値は合っているけど、× や ÷ の記号を使わずに表そう';
-        else if (/(^|[^0-9.])1[a-z(]/.test(raw)) msg = '値は合っているけど、1 は省略して書こう（1x → x）';
+        else if (/(^|[^0-9.])1[a-z(√]/.test(raw)) msg = '値は合っているけど、1 は省略して書こう（1x → x）';
         else if (/[a-z][0-9]/.test(raw.replace(/\^[0-9]+/g, ''))) msg = '数は文字の前に書こう（x3 → 3x）';
+        else if (rootMsg(raw, a)) msg = rootMsg(raw, a);
         else if (/[()]/.test(raw) && !/[()]/.test(a)) msg = '値は合っているけど、かっこをはずして整理しよう';
+        else if (termCount(parse(raw)) > 1 && termCount(parse(a)) === 1 && /\(/.test(a) && /[a-z]/.test(a)) msg = '値は合っているけど、かけ算の形（因数分解）にしよう';
         else if (termCount(parse(raw)) > termCount(parse(a))) msg = '値は合っているけど、まだまとめられるよ（同類項をまとめよう）';
+        else if (/^[^=]*\(/.test(a) && /[a-z]/.test(a)) { // 因数分解の答え
+          const A = parse(a), R = parse(raw);
+          if (termCount(A) === 1 && sumFactors(A).length) {
+            if (sumFactors(R).length < sumFactors(A).length) msg = '値は合っているけど、まだ因数分解できるよ';
+            else if (sumFactors(R).some(hasCommon) && !sumFactors(A).some(hasCommon)) msg = '値は合っているけど、かっこの中の共通な数もくくり出そう';
+          }
+        }
       }
       if (!msg) return { ok: true };
       firstMsg = firstMsg || msg;

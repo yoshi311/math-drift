@@ -351,3 +351,4 @@ img.car3d.big,.car3d-view{-webkit-mask-image:linear-gradient(to top,transparent 
 .bd-row.me{background:linear-gradient(90deg,rgba(0,229,255,.25),#0e131d);box-shadow:inset 3px 0 var(--cyan)}
 .battle-card.hard{margin-top:10px;border-color:rgba(255,170,0,.5);background:linear-gradient(90deg,#2a1606,#0e121b)}
 .hard-badge{display:inline-block;padding:2px 14px;background:#ff7a00;color:#000;font-weight:900;font-style:italic;letter-spacing:.15em;transform:skewX(-12deg);margin-bottom:6px}
+.ch-card.ch-soon{--c:#5a6680;opacity:.55;min-height:120px;justify-content:center}

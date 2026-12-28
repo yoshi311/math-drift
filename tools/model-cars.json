@@ -316,5 +316,29 @@
   "rMax": 1.08,
   "rPad": 1.01,
   "noWheel": "Suspension|Undercarriage|FuseBox"
+ },
+ "fc3s": {
+  "fwd": "+z",
+  "drop": "RedSuns|text_color|number ?plate|numberplate",
+  "paint": [
+   "body",
+   "kit_paint",
+   "spoiler_paint",
+   "mirror_paint"
+  ],
+  "glass": [
+   "body_glass",
+   "body_farme_glass"
+  ]
+ },
+ "kpgc110": {
+  "fwd": "-z",
+  "drop": "^(Shadow|Stickers)$",
+  "paint": [
+   "Paint"
+  ],
+  "glass": [
+   "Windows"
+  ]
  }
 }

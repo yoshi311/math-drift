@@ -212,6 +212,22 @@ async function runQuizToEnd(wrongIdx = new Set(), label = '') {
   const st3b = await ev(`JSON.parse(localStorage.getItem('mathdrift.save'))`);
   assert(st3b.garage.ownedCars.includes('lfa'), 'LFA unlocked (g2 final)');
 
+  // 中3：√の入力（答えのキーで、正解になるか）と、バトル
+  await ev(`location.hash='#/battle/g3-c1'`); await sleep(500);
+  await click('#go'); await sleep(400);
+  await runQuizToEnd(new Set(), 'battle g3-c1');
+  await sleep(1500);
+  if (await exists('.story')) { await click('.story-skip'); await sleep(500); }
+  assert(await ev(`JSON.parse(localStorage.getItem('mathdrift.save')).garage.ownedCars.includes('fc3s')`), 'FC3S unlocked (g3-c1)');
+  await ev(`location.hash='#/battle/g3-c2'`); await sleep(500);
+  await click('#go'); await sleep(400);
+  await runQuizToEnd(new Set(), 'battle g3');
+  await sleep(1500);
+  if (await exists('.story')) { await shot('e2e-story-g3'); await click('.story-skip'); await sleep(500); }
+  const st3c = await ev(`JSON.parse(localStorage.getItem('mathdrift.save'))`);
+  assert(st3c.battles['g3-c2']?.cleared, 'g3-c2 battle cleared');
+  assert(st3c.battles['g2-c7']?.cleared && st3c.battles['g1-c1']?.cleared, 'g1/g2 records kept');
+
   // 残っている部品箱を閉じる（以降の画面写真がかくれないように）
   await sleep(1000); await ev(`document.querySelectorAll('.modal [data-i="0"]').forEach(b => b.click())`); await sleep(700);
   if (await exists('.story')) { await click('.story-skip'); await sleep(500); }

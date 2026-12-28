@@ -5,20 +5,22 @@ export function keypadLayout(kind, answerSample = '') {
   if (kind === 'num') return [['7', '8', '9', '⌫'], ['4', '5', '6', 'C'], ['1', '2', '3', '-'], ['0', '.', '/', '+']];
   const sample = Array.isArray(answerSample) ? answerSample.join(' ') : String(answerSample);
   let vars = [...new Set((sample.match(/[a-zπ]/g) || []))];
-  if (!vars.length) vars = ['x'];
+  const extra = [/√/.test(sample) && '√', /±/.test(sample) && '±'].filter(Boolean);
+  if (!vars.length && !extra.length) vars = ['x'];
   if (vars.length < 3 && !vars.includes('π') && /π/.test(sample)) vars.push('π');
-  const v = i => vars[i] || '';
+  const slots = [...vars.slice(0, 3 - Math.min(extra.length, 2)), ...extra];
+  const v = i => (extra.length ? slots : vars)[i] || '';
   const rows = [
     ['7', '8', '9', v(0), '(', '⌫'],
     ['4', '5', '6', v(1), ')', 'C'],
     ['1', '2', '3', '+', '×', '^'],
-    ['0', '.', '/', '-', '÷', v(2)],
+    ['0', v(3) || '.', '/', '-', '÷', v(2)], // 文字が4つのときは、小数点の場所に入れる
   ];
   if (/[=<>≦≧]/.test(sample)) rows.push(['=', '<', '>', '≦', '≧', '']);
   return rows;
 }
 
-const LABEL = { '/': '<span class="frac" style="font-size:.6em"><span>□</span><span>□</span></span>', '-': '−', '^': 'x<sup>□</sup>', '⌫': '⌫', 'C': 'C' };
+const LABEL = { '√': '√', '/': '<span class="frac" style="font-size:.6em"><span>□</span><span>□</span></span>', '-': '−', '^': 'x<sup>□</sup>', '⌫': '⌫', 'C': 'C' };
 
 export function keypadHTML(kind, answerSample) {
   const rows = keypadLayout(kind, answerSample);
@@ -26,7 +28,7 @@ export function keypadHTML(kind, answerSample) {
   return `<div class="keypad" style="grid-template-columns:repeat(${cols},1fr)">${rows.flat().map(k => {
     if (!k) return '<div></div>';
     let cls = 'key';
-    if ('+-×÷=<>≦≧^/()'.includes(k)) cls += ' op';
+    if ('+-×÷=<>≦≧^/()√±'.includes(k)) cls += ' op';
     if (/^[a-zπ]$/.test(k)) cls += ' var';
     if (k === '⌫' || k === 'C') cls += ' del';
     if (k === '/') cls += ' fkey';
@@ -38,7 +40,7 @@ export function keypadHTML(kind, answerSample) {
 // 分数は「分数キー → 分母 → (分数キー) → 分子 → (分数キー) → 分数を出る」の順で入力する
 // segs: 文字列 または {num, den}。mode: null | 'den' | 'num'（最後の分数を編集中）
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const SIMPLE = /^[0-9a-zπ.^]*$/;
+const SIMPLE = /^[0-9a-zπ.^√]*$/;
 const wrap = s => (SIMPLE.test(s) ? s : `(${s})`);
 
 export class MathInput {
@@ -75,7 +77,7 @@ export class MathInput {
     for (const s of this.segs) {
       if (typeof s === 'string') { out += s; continue; }
       let num = s.num, sign = '';
-      if (/^-[0-9a-zπ.^]+$/.test(num)) { sign = '-'; num = num.slice(1); }
+      if (/^-[0-9a-zπ.^√]+$/.test(num)) { sign = '-'; num = num.slice(1); }
       // 分母は「数1つ」か「文字1つ」以外ならかっこでくくる（a/2x → a/(2x)）
       const den = /^([0-9.]+|[a-zπ])$/.test(s.den) ? s.den : `(${s.den})`;
       let f = `${sign}${wrap(num)}/${den}`;
@@ -86,7 +88,7 @@ export class MathInput {
   }
   // 表示用HTML（active=入力中ならカーソル表示）
   html(active) {
-    const txt = s => esc(s).replace(/-/g, '−').replace(/\*/g, '×').replace(/\^([0-9]+)/g, '<sup>$1</sup>').replace(/\^$/, '<sup>□</sup>');
+    const txt = s => esc(s).replace(/-/g, '−').replace(/\*/g, '×').replace(/\^([0-9]+)/g, '<sup>$1</sup>').replace(/\^$/, '<sup>□</sup>').replace(/√([0-9.]*)/g, (_, n) => `<span class="sqrt">√<span class="rad">${n || '□'}</span></span>`);
     const caret = '<span class="caret"></span>';
     let h = '';
     this.segs.forEach((s, i) => {
@@ -119,7 +121,7 @@ export function keysFor(ans) {
     // dir=-1: 直前のかたまり、dir=1: 直後のかたまり
     if (dir < 0) {
       if (str[from] === ')') { let d = 0, j = from; for (; j >= 0; j--) { if (str[j] === ')') d++; if (str[j] === '(') d--; if (!d) break; } return [j, str.slice(j + 1, from)]; }
-      let j = from; while (j >= 0 && /[0-9a-zπ.^]/.test(str[j])) j--; return [j + 1, str.slice(j + 1, from + 1)];
+      let j = from; while (j >= 0 && /[0-9a-zπ.^√]/.test(str[j])) j--; return [j + 1, str.slice(j + 1, from + 1)];
     }
     if (str[from] === '(') { let d = 0, j = from; for (; j < str.length; j++) { if (str[j] === '(') d++; if (str[j] === ')') d--; if (!d) break; } return [j + 1, str.slice(from + 1, j)]; }
     let m = str.slice(from).match(/^([0-9.]+|[a-zπ])/); return [from + m[0].length, m[0]];

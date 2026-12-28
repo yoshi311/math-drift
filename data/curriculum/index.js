@@ -13,11 +13,13 @@ import d4 from './g2/ch4.js';
 import d5 from './g2/ch5.js';
 import d6 from './g2/ch6.js';
 import d7 from './g2/ch7.js';
+import e1 from './g3/ch1.js';
+import e2 from './g3/ch2.js';
 
 export const GRADES = [
   { id: 'g1', name: '中1', title: '群馬・峠編', sub: 'GUNMA MOUNTAIN STAGE', chapters: [c1, c2, c3, c4, c5, c6, c7] },
   { id: 'g2', name: '中2', title: '箱根・首都高編', sub: 'HAKONE & WANGAN STAGE', chapters: [d1, d2, d3, d4, d5, d6, d7] },
-  { id: 'g3', name: '中3', title: '全国決戦編', sub: 'JAPAN FINAL STAGE', chapters: [], soon: true },
+  { id: 'g3', name: '中3', title: '全国決戦編', sub: 'JAPAN FINAL STAGE', chapters: [e1, e2], total: 8 },
 ];
 
 export const chapters = {}, steps = {}, problems = {};

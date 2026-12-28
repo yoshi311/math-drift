@@ -130,7 +130,7 @@ function exprWrongs(a) {
 const inp = s => String(s).replace(/<=/g, '≦').replace(/>=/g, '≧');
 // 正解とみなされる・値が同じ・読めない式は使わない
 export function isWrong(s, ans, kind, p) {
-  if (/(^|[^\d.])0[a-zπ]|(^|[^\d.])1[a-zπ(]|\/1(?!\d)|\/0|\^1(?!\d)|--|\+-/.test(s)) return false;
+  if (/(^|[^\d.])0[a-zπ√]|(^|[^\d.])1[a-zπ(√]|\/1(?!\d)|\/0|\^1(?!\d)|--|\+-/.test(s)) return false;
   const g = gradeValue(inp(s), ans, kind, { ...p, loose: true, sign: false, frac: false });
   if (g.ok || /値は合って|読み|形で答え|入力/.test(g.msg || '')) return false;
   const h = gradeValue(inp(s), ans, kind, p);
@@ -141,7 +141,7 @@ export function wrongsFor(ans, kind, p, n = 2) {
   for (const c of cand) { if (out.length >= n) break; if (!out.includes(c) && isWrong(c, ans, kind, p) && !out.some(o => !isWrong(c, o, kind, {}))) out.push(c); }
   return out;
 }
-export const showVal = a => String(first(a)).replace(/([0-9a-zπ^]+|\([^()]+\))\/(\d+|[a-z])/g, (_, x, y) => `{${x.replace(/^\(|\)$/g, '')}/${y}}`).replace(/-/g, '−').replace(/\+/g, '＋').replace(/\*/g, '×').replace(/<=/g, ' ≦ ').replace(/>=/g, ' ≧ ').replace(/</g, ' &lt; ').replace(/>/g, ' &gt; ').replace(/=/g, ' ＝ ');
+export const showVal = a => String(first(a)).replace(/([0-9a-zπ^√]+|\([^()]+\))\/(\d+|[a-z])/g, (_, x, y) => `{${x.replace(/^\(|\)$/g, '')}/${y}}`).replace(/-/g, '−').replace(/\+/g, '＋').replace(/\*/g, '×').replace(/<=/g, ' ≦ ').replace(/>=/g, ' ≧ ').replace(/</g, ' &lt; ').replace(/>/g, ' &gt; ').replace(/=/g, ' ＝ ');
 
 const unitOf = u => !u ? '' : /^[°%％]/.test(u) ? u : ' ' + u;
 // → [{ label（元の書き方）, ok, val }] または null（3択を作れないとき）
@@ -158,7 +158,8 @@ export function makeChoices(p, rnd = shuffle) {
   }
   if (p.type === 'fields' && p.fields.length <= 3) {
     const right = p.fields.map(f => String(first(f.answer))), sets = [];
-    const add = s => { if (s.some((v, i) => v !== right[i]) && !sets.some(t => t.every((v, i) => v === s[i]))) sets.push(s); };
+    const add = s => { if (p.anyOrder && [...s].sort().join() === [...right].sort().join()) return; if (s.some((v, i) => v !== right[i]) && !sets.some(t => t.every((v, i) => v === s[i]))) sets.push(s); };
+    (p.wrongSets || []).forEach(add); // 2つの解などの、よくあるまちがいの組
     if (p.fields.length === 2 && right[0] !== right[1] && p.fields[0].kind === p.fields[1].kind && isWrong(right[1], p.fields[0].answer, p.fields[0].kind, p)) add([right[1], right[0]]);
     for (let i = p.fields.length - 1; i >= 0; i--) wrongsFor(p.fields[i].answer, p.fields[i].kind, { ...p, wrongs: null }, 2).slice(0, sets.length ? 1 : 2).forEach(w => add(right.map((v, k) => k === i ? w : v)));
     if (sets.length < 2) return null;

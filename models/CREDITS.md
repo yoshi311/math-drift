@@ -111,3 +111,13 @@ This work is based on "2010 Lexus LFA" (https://sketchfab.com/3d-models/2010-lex
 This work is based on "2000 Nissan Silvia (S15)" (https://sketchfab.com/3d-models/2000-nissan-silvia-s15-86513ca79930451f8f73b1019451c583) by DisneyCars (https://sketchfab.com/supercarmodels) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 
 改変内容：座標の向き・単位の統一と実寸（全長）への拡大縮小、位置のずれた座席の除去、ホイールの切り出し、マテリアル名の変更、ポリゴンの間引き、テクスチャの縮小・WebP化、meshopt圧縮（tools/model-prep2.mjs）。アプリ内でボディ色の変更、ホイールの差しかえなどを行っています。
+
+## models/fc3s.glb
+This work is based on "Mazda RX-7 FC3S ("Akagi's White Comet") [remake]" (https://sketchfab.com/3d-models/mazda-rx-7-fc3s-akagis-white-comet-remake-de2dd3c49fc8467aa8af0ec934a40c15) by Myedsu (https://sketchfab.com/myedsu) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+改変内容：ステッカーとナンバープレートの削除、ポリゴンの間引き、共通形式への変換、meshopt圧縮。
+
+## models/kpgc110.glb
+This work is based on "Nissan Skyline GT-R C110 Kenmeri '73" (https://sketchfab.com/3d-models/nissan-skyline-gt-r-c110-kenmeri-73-1a950b81ee274a0eb8014bd84ba047f5) by Martin Trafas (https://sketchfab.com/Bexxie) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+改変内容：ポリゴンの間引き、テクスチャの縮小・WebP化、共通形式への変換、meshopt圧縮。

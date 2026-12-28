@@ -30,7 +30,7 @@ const MODELS = {
 };
 // そのほかの車：Sketchfab の CC BY 4.0 モデルを、開発用ツール（tools/model-prep2.mjs）で共通形式にしたもの
 // 共通形式：単位 m・前が +z・後端 z=0・地面 y=0。ボディ色＝Paint、ガラス＝Glass、ホイール＝Wheel_FL/FR/RL/RR（作者は models/CREDITS.md）
-for (const id of ['ae86l', 'r32', 'gc8', 's15', 'a80', 'nsx', 'na6', 'gr86', 'gryaris', 'kpgc10', 's30', 'fd3s', 'ct9a', 'rz34', 'r34', 't2000gt', 'fk8', 'r35', 'lfa'])
+for (const id of ['ae86l', 'r32', 'gc8', 's15', 'a80', 'nsx', 'na6', 'gr86', 'gryaris', 'kpgc10', 's30', 'fd3s', 'ct9a', 'rz34', 'r34', 't2000gt', 'fk8', 'r35', 'lfa', 'fc3s', 'kpgc110'])
   MODELS[id] = { url: `../../models/${id}.glb`, scale: 1, zMin: 0, yMin: 0, paint: ['Paint'], tone: ['Tone'], glass: ['Glass'], wheel: /^Wheel_(FL|FR|RL|RR)$/ };
 MODELS.gryaris.twoSide = true;                 // 元データの面の表裏がまざっている
 MODELS.ae86l.lower = '02_Secondary';           // 黒い下半分にもゼッケンやデザインをのせる
@@ -148,7 +148,7 @@ const DETAIL = {
 
 const MM = 0.001;
 // 全幅（mm・公表値）
-const WIDTH = { ae86: 1625, ae86l: 1625, s13: 1690, ek9: 1695, r32: 1755, gc8: 1690, s15: 1695, a80: 1810, nsx: 1810, na6: 1675, gr86: 1775, gryaris: 1805, kpgc10: 1665, s30: 1630, fd3s: 1760, ct9a: 1770, rz34: 1845, r34: 1785, t2000gt: 1600, fk8: 1875, r35: 1895, lfa: 1895 };
+const WIDTH = { ae86: 1625, ae86l: 1625, s13: 1690, ek9: 1695, r32: 1755, gc8: 1690, s15: 1695, a80: 1810, nsx: 1810, na6: 1675, gr86: 1775, gryaris: 1805, kpgc10: 1665, s30: 1630, fd3s: 1760, ct9a: 1770, rz34: 1845, r34: 1785, t2000gt: 1600, fk8: 1875, r35: 1895, lfa: 1895, fc3s: 1690, kpgc110: 1695 };
 
 // ===== 輪郭の処理 =====
 function densify(pts) {
@@ -490,7 +490,7 @@ export function buildCar(carId, cfg) {
     if (cfg.lip) bodyG.add(frontLip(FD, cfg.lip, mats));
     if (cfg.skirt) bodyG.add(sideSkirt(FD, cfg.skirt, mats, WIDE[cfg.fender || 0]));
     if (cfg.fender) bodyG.add(fenders(FD, cfg.fender, mats));
-    if (newWing) { let c = 0; if (car.id === 'nsx' || car.id === 'kpgc10') for (let x = .04; x < .5; x += .04) for (let z = 0; z < .7; z += .1) { const y = FD.top(x, z); if (y < 1.15) c = Math.max(c, y); } bodyG.add(rearWing(FD, cfg.wing, mats, (S.wingAt || [200, 900]).map(v => v * MM), c)); }
+    if (newWing) { let c = 0; if (['nsx', 'kpgc10', 'fc3s', 'kpgc110'].includes(car.id)) for (let x = .04; x < .5; x += .04) for (let z = 0; z < .7; z += .1) { const y = FD.top(x, z); if (y < 1.15) c = Math.max(c, y); } bodyG.add(rearWing(FD, cfg.wing, mats, (S.wingAt || [200, 900]).map(v => v * MM), c)); }
     if (root.userData.livery) bodyG.traverse(o => { if (o.isMesh && o.material === mats.paint) { o.updateMatrix(); o.matrixWorld.identity(); bakeCarPos(o); } }); // フェンダーなどにもデザインをのせる
   } else {
     if (cfg.lip) bodyG.add(box(.34, (18 + cfg.lip * 12) * MM, B.hw0 * 1.85 * MM, mats.trim, (len - 170 + cfg.lip * 12) * MM, (S.rocker - 5) * MM, 0));

@@ -6,7 +6,7 @@ import { createMemo } from './memo.js';
 import { recordAnswer, addGP } from '../gamify.js';
 import { createDrive } from './drive.js';
 import { state } from '../state.js';
-import { easyOn, easyHTML, questionHTML, makeChoices, guideSteps, easyLines, sayItems, splitSentences } from '../easy.js';
+import { easyOn, easyHTML, questionHTML, makeChoices, guideSteps, showVal, easyLines, sayItems, splitSentences } from '../easy.js';
 import { speak, stopSpeech, canSpeak } from '../speech.js';
 
 const LABELS = ['A', 'B', 'C', 'D', 'E', 'F'];
@@ -201,7 +201,11 @@ export function runQuiz(root, opts) {
     if (picking()) return cur.sel === null ? { ok: false, empty: true, msg: 'ひとつえらぼう' } : { ok: cur.picks[cur.sel].ok };
     if (p.type === 'num' || p.type === 'expr') return gradeValue(cur.value.toString(), p.answer, p.type, p);
     if (p.type === 'fields') {
-      const rs = p.fields.map((f, i) => gradeValue(cur.values[i].toString(), f.answer, f.kind, p));
+      let rs = p.fields.map((f, i) => gradeValue(cur.values[i].toString(), f.answer, f.kind, p));
+      if (p.anyOrder && rs.some(r => !r.ok)) { // 2つの解は、逆に書いても正解
+        const sw = p.fields.map((f, i) => gradeValue(cur.values[p.fields.length - 1 - i].toString(), f.answer, f.kind, p));
+        if (sw.filter(r => r.ok).length > rs.filter(r => r.ok).length) rs = sw.reverse();
+      }
       if (rs.some(r => r.empty)) return { ok: false, msg: 'すべての欄に入力しよう', empty: true };
       const bad = rs.findIndex(r => !r.ok);
       return bad < 0 ? { ok: true } : { ok: false, msg: rs[bad].msg ? `${p.fields[bad].pre} ${rs[bad].msg}` : `${p.fields[bad].pre} の欄がちがうよ`, per: rs.map(r => r.ok) };
@@ -216,8 +220,7 @@ export function runQuiz(root, opts) {
 
   function answerHTML(p) {
     const u = s => s ? `<span class="muted">${fmt(s)}</span>` : '';
-    const first = a => Array.isArray(a) ? a[0] : a;
-    const show = a => fmt(String(first(a)).replace(/-/g, '−').replace(/\*/g, '×').replace(/<=/g, '≦').replace(/>=/g, '≧'));
+    const show = a => fmt(showVal(a));
     if (p.disp) return `${p.pre ? fmt(p.pre) + ' ' : ''}${fmt(p.disp)} ${u(p.unit)}`;
     if (p.type === 'num' || p.type === 'expr') return `${p.pre ? fmt(p.pre) + ' ' : ''}${show(p.answer)} ${u(p.unit)}`;
     if (p.type === 'fields') return p.fields.map(f => `${fmt(f.pre)} ${show(f.answer)} ${u(f.unit)}`).join('　');

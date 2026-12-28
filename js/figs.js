@@ -381,3 +381,22 @@ export function gearPair(a, b) {
   });
   return wrap(w, h, s);
 }
+
+// 展開の面積図：cols・rows は辺の長さ（w は見た目の比）、cells は中に書く面積
+export function area({ cols, rows, cells = [], unit = '' } = {}) {
+  const W = 300, H = 170, x0 = 70, y0 = 34, col = ['#00e5ff', '#ffd400', '#ff2d55', '#7CFF6B'];
+  const cw = cols.reduce((t, c) => t + (c[1] || 1), 0), rh = rows.reduce((t, r) => t + (r[1] || 1), 0); let s = '', y = y0;
+  rows.forEach((r, i) => {
+    const h = H * (r[1] || 1) / rh; let x = x0;
+    cols.forEach((c, j) => {
+      const w = W * (c[1] || 1) / cw, k = col[(i * cols.length + j) % 4];
+      s += `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${k}" fill-opacity=".16" stroke="${T}" stroke-width="2"/>`;
+      if (!i) s += txt(x + w / 2, y0 - 12, c[0], { c: C });
+      if (cells[i]?.[j]) s += txt(x + w / 2, y + h / 2 + 6, cells[i][j], { c: k, fs: 18 });
+      x += w;
+    });
+    s += txt(x0 - 12, y + h / 2 + 6, r[0], { c: Y, a: 'end' }); y += h;
+  });
+  if (unit) s += txt(x0 + W + 12, y0 + H, `(${unit})`, { c: M, fs: 13, a: 'start' });
+  return wrap(x0 + W + 60, y0 + H + 16, s);
+}

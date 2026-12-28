@@ -41,7 +41,7 @@ export function mapScreen(app) {
           <div class="progress"><div style="width:${p.total ? p.cleared / p.total * 100 : 0}%"></div></div>
           <div class="ch-foot"><span>${p.cleared}/${p.total} STEP</span><span class="stars"><span class="on">★</span>${p.stars}/${p.maxStars}</span>${p.battle ? '<span class="chip g">WIN</span>' : ''}</div>
         </a>`;
-      }).join('')}</div>`}
+      }).join('')}${Array.from({ length: Math.max(0, (g.total || 0) - g.chapters.length) }, (_, i) => `<div class="ch-card ch-soon"><div class="ch-no en">STAGE ${g.chapters.length + i + 1}</div><div class="ch-title">準備中</div><div class="ch-stage">もうすぐ走れるよ</div></div>`).join('')}</div>`}
     </div>`;
     app.querySelectorAll('[data-g]').forEach(b => b.onclick = () => { gradeTab = b.dataset.g; render(); });
   };

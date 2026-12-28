@@ -22,6 +22,8 @@ export const CHARA_IMG = {
   mido: { face: 0 },
   joker: { face: -1 },
   zero: { face: 1 },
+  hayate: { face: -1 },
+  shiranui: { face: -1 },
   me1: { face: 1 },
   me2: { face: -1 },
   me3: { face: 0 },

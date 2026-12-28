@@ -29,6 +29,8 @@ CHARS = {
   'mido':     ('original elegant woman racer in her twenties, long wavy golden blonde hair, sharp golden eyes, confident smile, black long coat, earrings', 'golden'),
   'joker':    ('original eccentric villain young man, wild spiky purple hair, pink tinted sunglasses, pale skin, wide grin, black coat with magenta lining, chains', 'hot pink'),
   'zero':     ('original cold silent young man, white undercut hair, pale skin, piercing red eyes, scar over eyebrow, black high collar coat', 'crimson'),
+  'hayate':   ('original cheerful young man circuit racer, windswept sky blue short hair, bright green eyes, wide friendly grin, white and sky blue racing suit fully zipped, racing gloves', 'sky blue'),
+  'shiranui': ('original calm young adult woman racer in her twenties, long straight black hair with crimson tips, sharp dark red eyes, composed serious expression, black and crimson racing jacket fully zipped', 'crimson orange'),
   # 主人公プリセット（設定で選ぶ）
   'me1':      ('original teenage boy engineer, messy short black hair, determined blue eyes, olive MA-1 flight jacket over hoodie, headset around neck', 'cyan'),
   'me2':      ('original teenage boy engineer, long fringe brown hair, gentle confident eyes, black windbreaker jacket, headset around neck', 'cyan'),
@@ -45,7 +47,7 @@ def fetch(prompt, seed, model, out):
        f'?width=768&height=1024&nologo=true&seed={seed}&model={model}')
   for _ in range(8):
     try:
-      d = urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'mathdrift-dev'}), timeout=180).read()
+      d = urllib.request.urlopen(urllib.request.Request(u, headers={'User-Agent': 'python-urllib'}), timeout=180).read()
       if d[:1] == b'{': raise Exception(d[:120])
       open(out, 'wb').write(d); print('ok', out, flush=True); return True
     except Exception as e:
