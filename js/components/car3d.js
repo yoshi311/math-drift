@@ -30,7 +30,9 @@ for (const id of ['ae86l', 'r32', 'gc8', 's15', 'a80', 'nsx', 'na6', 'gr86', 'gr
   MODELS[id] = { url: `../../models/${id}.glb`, scale: 1, zMin: 0, yMin: 0, paint: ['Paint'], tone: ['Tone'], glass: ['Glass'], wheel: /^Wheel_(FL|FR|RL|RR)$/ };
 const MODEL_SCENE = new Map(), MODEL_LOAD = new Map();
 // 読み込んだモデルは、メモリを食うので最近使った数台だけ残す（iPad 対策）
-const KEEP = 3;
+let KEEP = 3;
+// レースでは5台まで（自分・ゴースト・ライバル3台）
+export function setModelKeep(n) { KEEP = n; }
 function touchModel(id) {
   if (!MODEL_SCENE.has(id)) return;
   const sc = MODEL_SCENE.get(id); MODEL_SCENE.delete(id); MODEL_SCENE.set(id, sc);
@@ -556,6 +558,7 @@ function frame(camera, root, view) {
   }
   camera.updateProjectionMatrix();
 }
+export function disposeCar(obj) { dispose(obj); }
 function dispose(obj) {
   obj.traverse(o => { if (o.userData.shared) { const m = o.material; if (m && m.userData?.own) m.dispose(); return; } if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach(x => { if (x.map && x.map !== CARBON && x.map !== BLOB && x.map !== PLATE) x.map.dispose(); x.dispose(); }); });
 }

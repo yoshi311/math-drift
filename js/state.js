@@ -26,7 +26,8 @@ function defaults() {
       ownedParts: ['color-white', 'color-black', 'color-red', 'wheel-steel', 'wheel-mesh'],
       cars: {}
     },
-    settings: { fs: 'm', contrast: 'normal', sound: true, anim: true, timer: false }
+    race: { fuel: 3, runs: 0, wins: 0, best: {}, bestLap: {}, bestLapAll: null, ghost: null }, // オーバルレース
+    settings: { fs: 'm', contrast: 'normal', sound: true, anim: true, timer: false, raceAssist: true }
   };
 }
 

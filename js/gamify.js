@@ -21,6 +21,16 @@ export function addGP(n, reason = '', silent = false) {
   window.dispatchEvent(new CustomEvent('gp-change'));
   checkAchievements();
 }
+// ===== 燃料（オーバルレースで1回走るごとに1使う。勉強でもらえる） =====
+export const FUEL_MAX = 5;
+export function addFuel(n, reason = '', silent = false) {
+  const before = state.race.fuel;
+  state.race.fuel = Math.min(FUEL_MAX, before + n);
+  save();
+  const got = state.race.fuel - before;
+  if (got > 0 && !silent) setTimeout(() => toast(`⛽ 燃料 +${got}${reason ? '　' + reason : ''}`, 'gp'), 1600);
+  return got;
+}
 export function spendGP(n) {
   if (state.gp < n) return false;
   state.gp -= n; save();
@@ -156,6 +166,10 @@ export const ACHIEVEMENTS = [
   { id: 'ta1', name: 'スコアアタッカー', desc: 'スコアアタックで今週のP1', test: s => (s.stats.attackTop || 0) >= 1 },
   { id: 'hard1', name: 'ハードモード制覇', desc: 'ライバルにハードモードで勝つ', test: s => Object.values(s.battles).some(b => b.hard) },
   { id: 'drop10', name: 'パーツハンター', desc: '部品箱でパーツを10個手に入れる', test: s => (s.stats.drops || 0) >= 10 },
+  { id: 'race1', name: 'スピードウェイ・デビュー', desc: 'オーバルレースを完走する', test: s => (s.race?.runs || 0) >= 1 },
+  { id: 'race10', name: 'オーバルの常連', desc: 'オーバルレースを10回完走する', test: s => (s.race?.runs || 0) >= 10 },
+  { id: 'raceP1', name: 'チェッカーフラッグ', desc: 'オーバルレースで1位になる', test: s => (s.race?.wins || 0) >= 1 },
+  { id: 'lap30', name: '30秒の壁', desc: 'オーバルで1周30秒を切る', test: s => s.race?.bestLapAll != null && s.race.bestLapAll < 30 },
   { id: 'cust1', name: 'はじめてのカスタム', desc: 'パーツを買う', test: s => s.stats.customs >= 1 },
   { id: 'cars5', name: 'コレクター', desc: '車を5台持つ', test: s => s.garage.ownedCars.length >= 5 },
   { id: 'rankA', name: 'Aランク到達', desc: 'ドライバーランクA', test: s => s.xp >= 4000 },
