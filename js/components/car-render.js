@@ -11,12 +11,16 @@ export function defaultConfig(car) {
   return {
     color: car.color, color2: car.color2 || '#111111', tone: !!car.tone,
     wheel: 'stock', wcolor: '#c9ced6', inch: s.inch || 15,
-    height: 0, lip: 0, skirt: 0, wing: 0, bonnet: false, livery: 'none', tint: 0, neon: null, number: 86,
+    height: 0, lip: 0, skirt: 0, wing: 0, bonnet: false, livery: 'none', tint: 0, neon: null, number: 86, fender: 0,
+    num: false, numC: '#ffffff', numS: 'circle', numPos: 'door', lc1: null, lc2: '#00d5ee', // ゼッケンと、デザインの2色（lc1 が null のときは白か黒）
+    gear: 0, df: 0, // レース設定
   };
 }
 export function getConfig(state, carId) {
   const car = carById(carId);
-  return { ...defaultConfig(car), ...(state.garage.cars[carId] || {}) };
+  const c = { ...defaultConfig(car), ...(state.garage.cars[carId] || {}) };
+  if (c.livery === 'number') { c.livery = 'none'; c.num = true; } // 前の版：ゼッケンはデザインの1つだった
+  return c;
 }
 
 function lum(hex) {
@@ -202,6 +206,7 @@ export function flatSVG(carId, cfg, opts = {}) {
   let livery = '';
   const d0 = (S.doors || [S.len / 2 + 400])[0], d1 = (S.doors && S.doors[1]) || d0 - 1000;
   const midX = X((d0 + d1) / 2), doorY = (beltY + rockY) / 2 + 1;
+  if (cfg.livery === 'none' && cfg.num) cfg = { ...cfg, livery: 'number' };
   if (cfg.livery === 'stripe') livery = `<rect x="0" y="${f1(Y(S.rocker + 230))}" width="440" height="3.5" fill="${contrast}"/><rect x="0" y="${f1(Y(S.rocker + 170))}" width="440" height="1.6" fill="${contrast}"/>`;
   else if (cfg.livery === 'number') livery = `<circle cx="${f1(midX)}" cy="${f1(doorY)}" r="11" fill="#fff" stroke="#111" stroke-width="1.8"/><text x="${f1(midX)}" y="${f1(doorY + 4.8)}" text-anchor="middle" font-family="Orbitron,sans-serif" font-weight="900" font-size="13" fill="#111">${cfg.number ?? 86}</text>`;
   else if (cfg.livery === 'ghost') livery = `<text x="${f1(midX + 4)}" y="${f1(doorY + 4)}" text-anchor="middle" font-family="Orbitron,sans-serif" font-style="italic" font-weight="900" font-size="11" fill="${contrast}" stroke="#00e5ff" stroke-width=".7">GHOST LINE</text>`;
@@ -291,7 +296,7 @@ export function flatSVG(carId, cfg, opts = {}) {
 
 // ===== 3D画像への差し替え =====
 // まず平面のSVGを返し、3Dの静止画ができしだい同じ場所を <img> に置きかえる
-const V3D = 'v12';
+const V3D = 'v13';
 let use3d = null, car3dMod = null;
 const queue = [];
 let running = false;
@@ -325,7 +330,7 @@ export function carSVG(carId, cfg, opts = {}) {
   if (!can3d() || opts.flat) return flat;
   const view = opts.view === 'side' ? 'side' : '34';
   const [w, h] = opts.small ? [440, 200] : [880, 400];
-  const { engine, tire, ...vis } = c; // 見た目に関係ない性能パーツは、画像キャッシュのキーから外す
+  const { engine, tire, gear, df, susp, ...vis } = c; // 見た目に関係ない性能パーツは、画像キャッシュのキーから外す
   const key = hash(V3D + car.id + JSON.stringify(vis) + view + w);
   const hit = car3dMod && car3dMod.cachedImage(key);
   if (hit) return imgTag(hit, car.name, view, w > 800);

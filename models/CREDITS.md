@@ -17,7 +17,7 @@ This work is based on "Honda Civic Type R (EK9)" (https://sketchfab.com/3d-model
 
 改変内容：ポリゴンの間引き（約24万→約12万）、テクスチャの縮小・WebP化、meshopt圧縮。アプリ内で実寸（全長4180mm）への拡大、ボディ色の変更、ホイールの差しかえを行っています。
 
-## models/ae86l.glb（カローラレビン AE86）
+## models/ae86l.glb（トレノ AE86 ブラックリミテッド）
 This work is based on "Toyota AE86 Black Limited Kouki" (https://sketchfab.com/3d-models/toyota-ae86-black-limited-kouki-80854ba302034431b517f523db328129) by Martin Trafas (https://sketchfab.com/Bexxie) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 
 改変内容：座標の向き・単位の統一と実寸（全長）への拡大縮小、ホイールの切り出し、マテリアル名の変更、ポリゴンの間引き、テクスチャの縮小・WebP化、meshopt圧縮（tools/model-prep2.mjs）。アプリ内でボディ色の変更、ホイールの差しかえなどを行っています。

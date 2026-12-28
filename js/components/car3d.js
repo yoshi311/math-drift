@@ -9,6 +9,9 @@ import { MeshoptDecoder } from '../vendor/three/meshopt_decoder.module.js';
 import { SHAPES } from '../../data/car-shapes.js';
 import { carById } from '../../data/cars.js';
 import { COLORS } from '../../data/parts.js';
+import { measure, frontLip, sideSkirt, fenders, rearWing, cutStockWing, WIDE } from './aero3d.js';
+import { FIXED_TAIL } from './aero-info.js';
+import { liveryTextures, bakeCarPos, applyLivery } from './livery.js';
 import { AE86, buildAE86Body, addAE86Parts, hwAt as ae86hw, topAt as ae86top } from './cars3d/ae86.js';
 
 // ===== プロ製の3Dモデル（glTF）：あれば最優先で使う =====
@@ -30,7 +33,9 @@ const MODELS = {
 for (const id of ['ae86l', 'r32', 'gc8', 's15', 'a80', 'nsx', 'na6', 'gr86', 'gryaris', 'kpgc10', 's30', 'fd3s', 'ct9a', 'rz34', 'r34', 't2000gt', 'fk8', 'r35', 'lfa'])
   MODELS[id] = { url: `../../models/${id}.glb`, scale: 1, zMin: 0, yMin: 0, paint: ['Paint'], tone: ['Tone'], glass: ['Glass'], wheel: /^Wheel_(FL|FR|RL|RR)$/ };
 MODELS.gryaris.twoSide = true;                 // 元データの面の表裏がまざっている
+MODELS.ae86l.lower = '02_Secondary';           // 黒い下半分にもゼッケンやデザインをのせる
 MODELS.ae86l.popup = [.69, 3.9, 1.17];         // リトラを閉じるヒンジ（m）
+const FIELD = new Map(); // 車体の表面を測った結果（aero3d.js）
 const MODEL_SCENE = new Map(), MODEL_LOAD = new Map();
 // 読み込んだモデルは、メモリを食うので最近使った数台だけ残す（iPad 対策）
 let KEEP = 3;
@@ -62,11 +67,12 @@ function buildFromModel(id, cfg, mats, root, bodyG) {
   const tintOp = [.55, .78, .93][cfg.tint || 0];
   const front = mt => { const c = mt.clone(); c.side = THREE.FrontSide; return c; };
   const paintF = M.twoSide ? mats.paint.clone() : front(mats.paint), toneF = cfg.tone ? front(mats.tone) : paintF;
+  paintF.userData.own = toneF.userData.own = true;
   m.traverse(o => {
     if (!o.isMesh) return;
     const n = o.material?.name || '';
     if (M.paint.includes(n)) { o.material = paintF; o.userData.paint = true; }
-    else if (M.tone.includes(n)) o.material = toneF;
+    else if (M.tone.includes(n)) { o.material = toneF; o.userData.tone = true; }
     else if (M.glass.includes(n)) { o.userData.glass = true; const g = o.material.clone(); g.transparent = true; g.opacity = tintOp; g.color = new THREE.Color('#0c1218'); g.roughness = .03; g.metalness = 0; g.envMapIntensity = 1.6; g.side = THREE.FrontSide; g.userData.own = true; o.material = g; }
     else if (n === 'Lens') { const g = o.material.clone(); g.transparent = true; g.opacity = Math.min(g.opacity, .28); g.roughness = .02; g.metalness = 0; g.envMapIntensity = 2; g.userData.own = true; o.material = g; } // ライトのカバーは透明のまま
   });
@@ -105,6 +111,20 @@ function buildFromModel(id, cfg, mats, root, bodyG) {
   for (const w of wheels) {
     centers[(w.name.match(/FL|FR|RL|RR/) || ['XX'])[0]].pivot.attach(w);
     if (cfg.wheel && cfg.wheel !== 'stock') w.visible = false;
+  }
+  // 車体の表面を測る（車ごとに1回）。エアロとデザインは、この形に合わせる
+  root.updateMatrixWorld(true);
+  const newWing = cfg.wing && !FIXED_TAIL[id]?.includes(cfg.wing);
+  if (newWing) cutStockWing(id, m); // 社外ウイングを選んだら、純正ウイングは外す
+  if (!FIELD.has(id + !!newWing)) FIELD.set(id + !!newWing, measure(m, SHAPES[id].len / 1000, centers));
+  const S = SHAPES[id], len = S.len / 1000, F = FIELD.get(id + !!newWing), info = { len, width: WIDTH[id] / 1000, belt: S.belt / 1000, sill: F.sill, door: S.doors ? S.doors.map(v => v / 1000) : [len / 2 + .4, len / 2 - .6], hood: [(S.hood?.[0] || S.len * .66) / 1000, len - .25], F: F.F, R: F.R, logoX: M.lower ? .3 : 0 };
+  const lv = liveryTextures(cfg, info);
+  if (lv) {
+    const seen = new Map(); let lowF = null;
+    if (M.lower) m.traverse(o => { if (o.isMesh && o.material.name === M.lower) { lowF ||= front(o.material); lowF.metalness = 0; lowF.userData.own = true; o.material = lowF; o.userData.paint = true; } });
+    m.traverse(o => { if (!o.isMesh || !(o.userData.paint || o.userData.tone)) return; const g = o.geometry; if (seen.has(g)) { o.geometry = g.clone(); o.geometry.deleteAttribute('carPos'); o.userData.shared = false; } seen.set(g, 1); bakeCarPos(o); });
+    for (const mt of new Set([paintF, toneF, lowF])) if (mt) applyLivery(mt, lv, info);
+    applyLivery(mats.paint, lv, info); root.userData.livery = lv;
   }
   bodyG.position.y = hy;
   return centers;
@@ -349,11 +369,6 @@ function wing(type, S, B, mats, body) {
   return g;
 }
 
-function decal(tex, w, h, x, y, z, side) {
-  const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshPhysicalMaterial({ map: tex, transparent: true, roughness: .4, clearcoat: 1, polygonOffset: true, polygonOffsetFactor: -2 }));
-  m.position.set(x, y, z); if (side < 0) m.rotation.y = Math.PI; return m;
-}
-
 // ===== 車1台を組み立てる =====
 export function buildCar(carId, cfg) {
   const car = carById(carId);
@@ -378,6 +393,7 @@ export function buildCar(carId, cfg) {
     amber: new THREE.MeshStandardMaterial({ color: '#ff9a1a', emissive: '#ff8a00', emissiveIntensity: .3, roughness: .3 }),
     clear: new THREE.MeshPhysicalMaterial({ color: '#e9eef3', metalness: .3, roughness: .08, clearcoat: 1 }),
     bumper: new THREE.MeshStandardMaterial({ color: '#16171a', metalness: .05, roughness: .62, side: THREE.DoubleSide }),
+    alu: new THREE.MeshStandardMaterial({ color: '#aeb4bc', metalness: .9, roughness: .32 }),
     gap: new THREE.MeshBasicMaterial({ color: '#050506' }),
     mirror: new THREE.MeshStandardMaterial({ color: '#c8d0da', metalness: 1, roughness: .05 }),
   };
@@ -467,46 +483,23 @@ export function buildCar(carId, cfg) {
       bodyG.add(box(L * MM * .96, .012, hw * 1.55 * MM, carbon, (x1 + x2) / 2 * MM, ((y1 + y2) / 2 + 4) * MM, 0, ang));
     }
   }
-  // エアロ
-  if (cfg.lip) bodyG.add(box(.34, (18 + cfg.lip * 12) * MM, B.hw0 * 1.85 * MM, mats.trim, (len - 170 + cfg.lip * 12) * MM, (S.rocker - 5) * MM, 0));
-  if (cfg.skirt) {
-    const rx = (len - S.fo - S.wb) + S.tire / 2 + 60, fx = (len - S.fo) - S.tire / 2 - 60;
-    for (const s of [-1, 1]) bodyG.add(box((fx - rx) * MM, (60 + cfg.skirt * 30) * MM, .04, mats.trim, (rx + fx) / 2 * MM, (S.rocker + 10) * MM, s * (B.hw0 + 10) * MM));
-  }
-  const wt = cfg.wing || (own ? 0 : S.stock); // glbは純正スポイラーを自前で持つ
-  if (wt) bodyG.add(wing(wt, S, B, mats, mats.paint));
-  // ステッカー
-  const d0 = (S.doors || [len / 2 + 400])[0], d1 = (S.doors && S.doors[1]) || d0 - 1000;
-  // glbの車は、表面に光線を当てて実際の半幅（mm）を測る（ステッカーを曲面に沿わせる）
-  const surf = (x, y, half = 0) => {
-    if (!useModel) return B.hwAt(x) + 4;
-    const rc = new THREE.Raycaster(); let best = 0; root.updateMatrixWorld(true);
-    const hits = []; bodyG.traverse(o => { if (o.isMesh && o.visible) hits.push(o); });
-    for (const xx of half ? [x - half, x, x + half] : [x]) {
-      rc.set(new THREE.Vector3(xx * MM, y * MM + bodyG.position.y, 3), new THREE.Vector3(0, 0, -1));
-      const h = rc.intersectObjects(hits, false)[0]; if (h) best = Math.max(best, h.point.z / MM);
-    }
-    return (best || B.hwAt(x)) + 6;
-  };
-  const dx = (d0 + d1) / 2, dy = (S.belt + S.rocker) / 2, dhw = surf(dx, dy, 300);
-  const lum = new THREE.Color(col).getHSL({}).l;
-  const ink = lum > .55 ? '#111' : '#fff';
-  if (cfg.livery === 'number') {
-    const t = canvasTex(256, 256, (g) => { g.fillStyle = '#fff'; g.beginPath(); g.arc(128, 128, 118, 0, 7); g.fill(); g.lineWidth = 14; g.strokeStyle = '#111'; g.stroke(); g.fillStyle = '#111'; g.font = '900 120px Orbitron, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(cfg.number ?? 86), 128, 136); });
-    for (const s of [-1, 1]) bodyG.add(decal(t, .42, .42, dx * MM, dy * MM, s * dhw * MM, s));
-  } else if (cfg.livery === 'ghost' || cfg.livery === 'shop') {
-    const t = canvasTex(512, 128, (g) => { g.fillStyle = ink; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = 'italic 900 64px Orbitron, sans-serif'; if (cfg.livery === 'ghost') { g.strokeStyle = '#00e5ff'; g.lineWidth = 6; g.strokeText('GHOST LINE', 256, 66); g.fillText('GHOST LINE', 256, 66); } else { g.font = '800 70px Orbitron, sans-serif'; g.fillText('TAKAMIYA', 256, 50); g.font = '800 34px Orbitron, sans-serif'; g.fillText('F A C T O R Y', 256, 104); } });
-    for (const s of [-1, 1]) bodyG.add(decal(t, 1.1, .275, dx * MM, dy * MM, s * dhw * MM, s));
-  } else if (cfg.livery === 'stripe') {
-    for (const s of [-1, 1]) { bodyG.add(box((len - 1100) * MM, .045, .004, new THREE.MeshPhysicalMaterial({ color: ink, clearcoat: 1, roughness: .35 }), len / 2 * MM, (S.rocker + 230) * MM, s * (B.hw0 + 6) * MM)); bodyG.add(box((len - 1100) * MM, .02, .004, new THREE.MeshPhysicalMaterial({ color: ink, clearcoat: 1 }), len / 2 * MM, (S.rocker + 175) * MM, s * (B.hw0 + 6) * MM)); }
-  } else if (cfg.livery === 'fire') {
-    const t = canvasTex(512, 160, (g, w, h) => { const gr = g.createLinearGradient(w, 0, 0, 0); gr.addColorStop(0, '#ffd400'); gr.addColorStop(.5, '#ff7a00'); gr.addColorStop(1, '#ff2d55'); g.fillStyle = gr; g.beginPath(); g.moveTo(w, 10); for (let i = 0; i < 6; i++) { const x = w - 80 - i * 70; g.quadraticCurveTo(x + 40, 20 + (i % 2) * 40, x, 60 + (i % 2) * 30); g.quadraticCurveTo(x - 30, 90, x - 50, 80 + (i % 2) * 20); } g.lineTo(w * .1, 120); g.quadraticCurveTo(w * .4, 160, w, 150); g.closePath(); g.fill(); });
-    const wfx = wheelCenters ? Math.max(...Object.values(wheelCenters).map(c => c.x)) / MM : len - S.fo;
-    const fx = wfx - S.tire / 2 - 80 - 750, fhw = surf(fx, S.rocker + 320, 650); // 前輪の後ろから後方へ
-    for (const s of [-1, 1]) bodyG.add(decal(t, 1.5, .47, fx * MM, (S.rocker + 320) * MM, s * fhw * MM, s));
+  // エアロ：glbの車は、測った表面に沿わせる
+  const newWing = cfg.wing && !FIXED_TAIL[car.id]?.includes(cfg.wing), FD = useModel && FIELD.get(car.id + !!newWing);
+  if (FD) {
+    mats.carbon = new THREE.MeshPhysicalMaterial({ color: '#1b1c20', roughness: .3, metalness: .3, clearcoat: 1, clearcoatRoughness: .08 });
+    if (cfg.lip) bodyG.add(frontLip(FD, cfg.lip, mats));
+    if (cfg.skirt) bodyG.add(sideSkirt(FD, cfg.skirt, mats, WIDE[cfg.fender || 0]));
+    if (cfg.fender) bodyG.add(fenders(FD, cfg.fender, mats));
+    if (newWing) { let c = 0; if (car.id === 'nsx' || car.id === 'kpgc10') for (let x = .04; x < .5; x += .04) for (let z = 0; z < .7; z += .1) { const y = FD.top(x, z); if (y < 1.15) c = Math.max(c, y); } bodyG.add(rearWing(FD, cfg.wing, mats, (S.wingAt || [200, 900]).map(v => v * MM), c)); }
+    if (root.userData.livery) bodyG.traverse(o => { if (o.isMesh && o.material === mats.paint) { o.updateMatrix(); o.matrixWorld.identity(); bakeCarPos(o); } }); // フェンダーなどにもデザインをのせる
+  } else {
+    if (cfg.lip) bodyG.add(box(.34, (18 + cfg.lip * 12) * MM, B.hw0 * 1.85 * MM, mats.trim, (len - 170 + cfg.lip * 12) * MM, (S.rocker - 5) * MM, 0));
+    const wt = cfg.wing || (own ? 0 : S.stock);
+    if (wt) bodyG.add(wing(wt, S, B, mats, mats.paint));
   }
   root.add(bodyG);
   // ホイール
+  if (wheelCenters && cfg.fender) for (const c of Object.values(wheelCenters)) c.pivot.position.z += Math.sign(c.z) * WIDE[cfg.fender]; // ワイドボディ：ホイールも外へ
   const pivots = wheelCenters ? Object.values(wheelCenters).map(c => c.pivot) : [];
   const wz = x => (B.hwAt(x) * .985 - 95) * MM;
   if (wheelCenters) {
@@ -528,7 +521,7 @@ export function buildCar(carId, cfg) {
   });
   const blob = new THREE.Mesh(new THREE.PlaneGeometry(sw, sd), new THREE.MeshBasicMaterial({ map: shade, transparent: true, depthWrite: false }));
   blob.name = 'blob'; blob.rotation.x = -Math.PI / 2; blob.position.set(len / 2 * MM, .004, 0); blob.renderOrder = 2; root.add(blob);
-  root.userData = { len: len * MM, width: B.hw0 * 2 * MM, wheels: pivots, tireR: S.tire / 2 * MM };
+  root.userData = { livery: root.userData.livery, len: len * MM, width: B.hw0 * 2 * MM, wheels: pivots, tireR: S.tire / 2 * MM };
   return root;
 }
 
@@ -645,13 +638,15 @@ function frame(camera, root, view) {
   } else {
     camera.far = 100; camera.fov = 22;
     const az = 0.9, el = 0.09, D = 6.3;
-    const r = view === '34r' ? -1 : 1; // '34r'：斜め後ろ
+    const r = view === '34r' ? -1 : 1; // '34r'：斜め後ろ、'top'：斜め上
+    if (view === 'top') { camera.position.set(cx + 3.6, 3.6, 4.2); camera.lookAt(cx, .5, 0); camera.updateProjectionMatrix(); return; }
     camera.position.set(cx + r * Math.sin(az) * D, .55 + Math.sin(el) * D, Math.cos(az) * D);
     camera.lookAt(cx + r * .2, .6, 0);
   }
   camera.updateProjectionMatrix();
 }
 export function dispose(obj) {
+  if (obj.userData.livery) { obj.userData.livery.side.dispose(); obj.userData.livery.top.dispose(); }
   obj.traverse(o => { if (o.userData.shared) { const m = o.material; if (m && m.userData?.own) m.dispose(); return; } if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach(x => { if (x.map && x.map !== CARBON && x.map !== PLATE) x.map.dispose(); x.dispose(); }); });
 }
 
@@ -700,14 +695,23 @@ export function mountViewer(container, carId, cfg) {
   controls.minPolarAngle = .6; controls.maxPolarAngle = 1.48;
   controls.autoRotate = true; controls.autoRotateSpeed = .8;
   canvas.addEventListener('pointerdown', () => { controls.autoRotate = false; });
-  let raf = 0, alive = true;
+  let raf = 0, alive = true, goal = null;
+  canvas.addEventListener('pointerdown', () => { goal = null; });
+  // 見せたい向きへ、なめらかに回す（front・rear・side・top）
+  const LOOK = { front: [.9, 1.42], rear: [-.95, 1.36], side: [.12, 1.45], top: [.75, 1.02] }, sph = new THREE.Spherical(), off = new THREE.Vector3();
+  const turn = () => {
+    if (!goal) return; off.copy(camera.position).sub(controls.target); sph.setFromVector3(off);
+    const d = Math.atan2(Math.sin(goal[0] - sph.theta), Math.cos(goal[0] - sph.theta)); sph.theta += d * .12; sph.phi += (goal[1] - sph.phi) * .12; if (Math.abs(d) < .01) goal = null;
+    camera.position.copy(controls.target).add(off.setFromSpherical(sph));
+  };
   const resize = () => { const w = container.clientWidth || 600, h = Math.round(w / 2.2); renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); };
   resize();
   const ro = new ResizeObserver(resize); ro.observe(container);
-  const loop = () => { if (!alive) return; controls.update(); floor.render(renderer, scene, camera, flats(scene)); renderer.render(scene, camera); raf = requestAnimationFrame(loop); };
+  const loop = () => { if (!alive) return; turn(); controls.update(); floor.render(renderer, scene, camera, flats(scene)); renderer.render(scene, camera); raf = requestAnimationFrame(loop); };
   loop();
   let lastCfg = cfg;
   const api = {
+    look(k) { if (LOOK[k]) { goal = LOOK[k]; controls.autoRotate = false; } },
     update(c) { lastCfg = c; scene.remove(root); dispose(root); root = buildCar(carId, c); scene.add(root); sun.target = root; },
     dispose() { alive = false; cancelAnimationFrame(raf); ro.disconnect(); controls.dispose(); floor.dispose(); scene.remove(root); dispose(root); renderer.dispose(); renderer.forceContextLoss?.(); },
   };

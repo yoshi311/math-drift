@@ -149,7 +149,7 @@ export function createScene(canvas, quality = 0) {
   const cars = [];
   function addCar(id, cfg, { ghost = false, main = false } = {}) {
     const g = new THREE.Group(), m = buildCar(id, cfg), len = m.userData.len, mats = []; m.position.x = -len / 2; g.add(m); sc.add(g);
-    const seen = new Map(), own = x => { if (!seen.has(x)) { const y = x.clone(); y.userData.own = true; seen.set(x, y); mats.push([y, y.transparent, y.opacity, y.depthWrite]); } return seen.get(x); };
+    const seen = new Map(), own = x => { if (!seen.has(x)) { const y = x.clone(); y.userData.own = true; if (Object.hasOwn(x, 'onBeforeCompile')) { y.onBeforeCompile = x.onBeforeCompile; y.customProgramCacheKey = x.customProgramCacheKey; } seen.set(x, y); mats.push([y, y.transparent, y.opacity, y.depthWrite]); } return seen.get(x); };
     m.traverse(o => { if (!o.isMesh) return; o.material = Array.isArray(o.material) ? o.material.map(own) : own(o.material); o.castShadow = main && !o.userData.glass && o.name !== 'blob'; if (ghost && o.name === 'blob') o.visible = false; });
     const lamp = []; for (const z of [-1, 1]) { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: puff, color: '#ff1a24', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); s.position.set(-len / 2 - .06, .72, z * m.userData.width * .36); g.add(s); lamp.push(s); if (ghost) s.visible = false; }
     let fade = 1;

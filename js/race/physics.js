@@ -10,14 +10,17 @@ const clamp = (v, a, b) => v < a ? a : v > b ? b : v;
 const ang = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 // 車のデータ → レースの性能。power・grip・aero は carStats の値（パーツの分をふくむ）
-export function perf({ ps, kg, power, grip, aero, drive = 'FR' }) {
+// gear：ギア比（−3＝加速 〜 ＋3＝最高速）、df：ダウンフォース（−3＝へらす 〜 ＋3＝ふやす）
+export function perf({ ps, kg, power, grip, aero, drive = 'FR', gear = 0, df = 0 }) {
   const bonus = Math.max(0, power - Math.min(100, Math.round(ps / 4.2)));
   const hp = ps * (1 + bonus * .012), P = hp * 735.5 * .84, m = kg + 75;
-  const vtop = 190 / 3.6 * Math.cbrt(hp / 130);
-  return { P, m, vtop, drag: P / vtop ** 3 / m, mu: .74 + (grip - 50) * .003, aero: Math.max(0, aero - 30) * .9e-5, trac: { '4WD': 8.5, MR: 7.4, FR: 6.8, FF: 6.4 }[drive] || 6.8 };
+  const air = 1 + df * .2 + df * df * .02, vtop = 190 / 3.6 * Math.cbrt(hp / 130 / air);
+  return { P, m, vtop, gear, drag: P / vtop ** 3 / m, mu: .74 + (grip - 50) * .003, aero: Math.max(0, Math.max(0, aero - 30) * .9e-5 + df * 2e-4), trac: { '4WD': 8.5, MR: 7.4, FR: 6.8, FF: 6.4 }[drive] || 6.8 };
 }
 export const latLimit = (pf, v, bank, f = 1, grass = false) => { const mu = (grass ? .45 : pf.mu) * f, t = Math.tan(bank); return G * (mu + t) / (1 - mu * t) + pf.aero * v * v; };
-const push = (pf, v) => Math.min(pf.trac, pf.P / pf.m / Math.max(v, 3));
+// ギア：加速よりは低い速さで、最高速よりは高い速さで力が出る。どちらも、よせすぎると全体の力が少し落ちる
+const gearing = (g, v) => g ? 1 + g * .07 * clamp((v - 39) / 16, -1, 1) - .005 * g * g : 1;
+const push = (pf, v) => Math.min(pf.trac, pf.P / pf.m / Math.max(v, 3) * gearing(pf.gear, v));
 
 // おすすめラインの各地点で「出してよい速さ」。coast＝アクセルを離すだけで間に合う、brake＝ブレーキで間に合う
 export function profile(pf) {

@@ -218,15 +218,24 @@ async function runQuizToEnd(wrongIdx = new Set(), label = '') {
 
   // ガレージ：パーツ購入
   await ev(`location.hash='#/garage'`); await sleep(500);
-  await click('[data-tab=wing]'); await sleep(100);
-  if (await exists('[data-buy="wing-3"]')) { await click('[data-buy="wing-3"]'); await sleep(300); await click('.modal [data-i="1"]'); }
-  else await click('[data-id="wing-3"]'); // 部品箱ですでに持っているとき
+  const gTime = () => ev(`document.querySelector('.gv-time b').textContent`);
+  await click('[data-group=perf]'); await click('[data-tab=wing]'); await sleep(100);
+  if (await exists('[data-try="wing-3"]')) {
+    const gp0 = await ev(`JSON.parse(localStorage.getItem('mathdrift.save')).gp`), t0 = await gTime();
+    await click('[data-try="wing-3"]'); await sleep(300);
+    assert(await exists('.gv-trial:not(.hidden)') && await gTime() !== t0, 'try-on shows price and new time');
+    const mid = await ev(`JSON.parse(localStorage.getItem('mathdrift.save'))`); assert(mid.gp === gp0 && !mid.garage.cars.ae86?.wing, 'try-on is free and not saved');
+    await click('[data-group=look]'); await click('[data-tab=neon]'); await sleep(100); if (await exists('[data-try="neon-cyan"]')) await click('[data-try="neon-cyan"]');
+    await click('[data-act=buytrial]'); await sleep(300); await click('.modal [data-i="1"]');
+  } else await click('[data-id="wing-3"]'); // 部品箱ですでに持っているとき
   await sleep(500);
-  await click('[data-tab=neon]'); await sleep(100);
-  if (await exists('[data-buy="neon-cyan"]')) { await click('[data-buy="neon-cyan"]'); await sleep(300); await click('.modal [data-i="1"]'); }
-  else await click('[data-id="neon-cyan"]'); // 部品箱ですでに持っているとき
-  await sleep(500);
-  await click('[data-tab=susp]'); await sleep(100);
+  // レース設定：動かすと予想タイムが変わり、保存される
+  await click('[data-group=setup]'); const s0 = await gTime(); await click('[data-su=gear][data-d="-1"]'); await click('[data-su=df][data-d="1"]'); await sleep(100);
+  assert(await gTime() !== s0, 'setup changes lap time'); await shot('e2e-setup');
+  const stS = await ev(`JSON.parse(localStorage.getItem('mathdrift.save')).garage.cars.ae86`); assert(stS.gear === -1 && stS.df === 1, 'setup saved');
+  // 前の版のゼッケンの設定が読める
+  assert(await ev(`import(new URL('js/components/car-render.js', location.href).href).then(m => { const c = m.getConfig({ garage: { cars: { ae86: { livery: 'number' } } } }, 'ae86'); return c.num === true && c.livery === 'none'; })`), 'old number livery migrates');
+  await click('[data-group=perf]'); await click('[data-tab=susp]'); await sleep(100);
   await sleep(3000); await shot('e2e-garage');
   const st4 = await ev(`JSON.parse(localStorage.getItem('mathdrift.save'))`);
   assert(st4.garage.ownedParts.includes('wing-3') && st4.garage.cars.ae86?.wing === 3, 'GT wing bought & equipped');

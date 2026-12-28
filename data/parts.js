@@ -95,10 +95,22 @@ export const PARTS = {
   livery: [
     { id: 'livery-none', name: 'なし', v: 'none', price: 0, free: true },
     { id: 'livery-stripe', name: 'レーシングストライプ', v: 'stripe', price: 450 },
-    { id: 'livery-number', name: 'ゼッケン', v: 'number', price: 300 },
+    { id: 'livery-line', name: 'サイドライン', v: 'line', price: 300 },
+    { id: 'livery-slash', name: 'スラッシュ', v: 'slash', price: 600 },
+    { id: 'livery-check', name: 'チェッカー', v: 'check', price: 900 },
+    { id: 'livery-geo', name: 'ジオメトリック', v: 'geo', price: 1200 },
     { id: 'livery-ghost', name: 'GHOST LINE ステッカー', v: 'ghost', price: 600 },
     { id: 'livery-fire', name: 'ファイヤーパターン', v: 'fire', price: 1200 },
     { id: 'livery-shop', name: 'TAKAMIYA FACTORY ロゴ', v: 'shop', price: 750 },
+  ],
+  num: [
+    { id: 'num-none', name: 'なし', v: false, price: 0, free: true },
+    { id: 'livery-number', name: 'ゼッケン', v: true, price: 300 },
+  ],
+  fender: [
+    { id: 'fender-0', name: 'なし', v: 0, price: 0, free: true },
+    { id: 'fender-1', name: 'オーバーフェンダー（ボルト止め）', v: 1, price: 900 },
+    { id: 'fender-2', name: 'ワイドボディ', v: 2, price: 2400 },
   ],
   tint: [
     { id: 'tint-0', name: 'なし', v: 0, price: 0, free: true },
@@ -114,9 +126,12 @@ export const PARTS = {
   ],
 };
 
+// デザイン・ゼッケンに使える色（無料）
+export const INK = ['#ffffff', '#111111', '#e0202e', '#ff7a00', '#ffd400', '#1fae54', '#00d5ee', '#2456d6', '#7a3bd1', '#ff3d8b', '#c9a227', '#9aa1aa'];
+
 export const PART_LABELS = {
   engine: 'エンジン', tire: 'タイヤ', color: 'ボディカラー', tone: 'ツートン', wheel: 'ホイール', wcolor: 'ホイール色', inch: 'インチ', susp: 'サスペンション',
-  lip: 'フロント', skirt: 'サイド', wing: 'リア', bonnet: 'ボンネット', livery: 'ステッカー', tint: 'ガラス', neon: 'アンダーネオン',
+  lip: 'フロントエアロ', skirt: 'サイドエアロ', wing: 'リアウイング', fender: 'フェンダー', bonnet: 'ボンネット', livery: 'デザイン', num: 'ゼッケン', tint: 'ガラス', neon: 'アンダーネオン',
 };
 
 // パーツによる性能ボーナス（バトルで効く：POWER＝前に出る／GRIP＝ミスをカバー／AERO＝スタート時のコンボ）
@@ -126,6 +141,7 @@ export const PART_BONUS = {
   'lip-1': { aero: 3 }, 'lip-2': { aero: 6 }, 'lip-3': { aero: 10 },
   'skirt-1': { aero: 3 }, 'skirt-2': { aero: 5 },
   'wing-1': { aero: 3 }, 'wing-2': { aero: 8 }, 'wing-3': { aero: 14 },
+  'fender-1': { grip: 5 }, 'fender-2': { grip: 9 },
   'bonnet-1': { power: 3, grip: 2 },
   'susp-down': { grip: 4 }, 'susp-coil': { grip: 10 },
   'inch-16': { grip: 2 }, 'inch-17': { grip: 4 }, 'inch-18': { grip: 6 }, 'inch-19': { grip: 7 },
@@ -133,11 +149,12 @@ export const PART_BONUS = {
 
 export function carStats(car, cfg) {
   const base = { power: Math.min(100, Math.round(car.ps / 4.2)), grip: car.drive === '4WD' ? 62 : car.drive === 'MR' ? 60 : 52, aero: 30 };
-  const ids = [`lip-${cfg.lip}`, `skirt-${cfg.skirt}`, `wing-${cfg.wing}`, cfg.bonnet ? 'bonnet-1' : '', cfg.susp || '', `inch-${cfg.inch}`, `engine-${cfg.engine || 0}`, `tire-${cfg.tire || 0}`];
+  const ids = [`lip-${cfg.lip}`, `skirt-${cfg.skirt}`, `wing-${cfg.wing}`, `fender-${cfg.fender || 0}`, cfg.bonnet ? 'bonnet-1' : '', cfg.susp || '', `inch-${cfg.inch}`, `engine-${cfg.engine || 0}`, `tire-${cfg.tire || 0}`];
   ids.forEach(id => { const b = PART_BONUS[id]; if (b) for (const k in b) base[k] += b[k]; });
   base.grip += Math.max(0, -cfg.height);
   for (const k in base) base[k] = Math.min(100, base[k]);
-  return base;
+  // レース設定。ダウンフォースは、フロントかリアのエアロがあるときだけ変えられる
+  return { ...base, gear: cfg.gear || 0, df: cfg.lip || cfg.wing ? cfg.df || 0 : 0 };
 }
 // バトルでの効果
 export function battlePerks(st) {

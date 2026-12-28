@@ -35,6 +35,12 @@ const rows = CARS.map(c => {
 });
 const by = [...rows].sort((a, b) => a.g - b.g).map(r => r.c.id); console.log('速い順', by.join(' '));
 check(by.indexOf('lfa') < 4 && by.indexOf('r35') < 4 && by.indexOf('ae86') > 16, '性能の順');
+// レース設定：車によって、いちばん速いギアがちがう。動かすとタイムがちゃんと変わる
+{
+  const best = CARS.map(c => { const w = { lip: 2, skirt: 1, wing: 3, height: 0, inch: 15 }, T = []; for (let gear = -3; gear <= 3; gear++) for (let df = -3; df <= 3; df++) T.push([lapEstimate(perf({ ...c, ...carStats(c, { ...w, gear, df }) }), .97), gear, df]); T.sort((a, b) => a[0] - b[0]); return { id: c.id, b: T[0], w: T[T.length - 1] }; });
+  console.log('おすすめ設定（ギア・ダウンフォース・いちばん悪い設定との差）', best.map(x => `${x.id}:${x.b[1]}/${x.b[2]}/${(x.w[0] - x.b[0]).toFixed(1)}`).join(' '));
+  check(new Set(best.map(x => x.b[1])).size >= 3, 'ギアの最適が車でちがう'); check(best.every(x => x.w[0] - x.b[0] > .4), '設定の効果が小さい');
+}
 // ライバル：ノーマルAE86で、上手く走れば1人には勝てる。押しっぱなしでは1位になれない
 const order = ['s13', 'ek9', 'r32', 'gc8', 's15', 'a80', 'nsx', 'fd3s', 'ct9a', 'r34', 'fk8', 'rz34', 'r35', 'lfa'], car = id => CARS.find(c => c.id === id);
 for (const [me, st] of [['ae86', stock], ['ae86', full], ['r34', full]]) for (const i of [0, 4, 9, 13]) {

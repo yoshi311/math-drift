@@ -412,3 +412,65 @@ b.n{color:var(--yellow);font-weight:800}
 .title-form{padding-top:14px;padding-bottom:14px}
 .title-form .ez-choose{margin:8px 0}
 .title-form .ez-choose .choice{padding:10px 14px;line-height:1.5;font-size:1em}
+
+/* ===== ガレージ（カスタム） ===== */
+.garage-view{position:relative}
+.gv-time{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:8px}
+.gv-time b.en{font-size:1.7em;color:var(--yellow)}
+.up{color:var(--green);font-weight:800}.down{color:var(--red);font-weight:800}
+.sb b em{font-style:normal;font-size:.75em;color:var(--green);margin-left:2px}
+.garage .sb{grid-template-columns:70px 1fr 58px}
+.gv-trial{grid-column:1/-1;display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--yellow);border-radius:12px;background:rgba(255,212,0,.08);padding:8px 12px}
+.gv-trial.hidden{display:none}
+.gv-trial .grow{flex:1 1 240px}
+.gv-groups{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.gv-group{appearance:none;border:2px solid var(--line);background:#121621;color:var(--text);border-radius:12px;min-height:56px;font-size:1.05em;font-weight:800;cursor:pointer}
+.gv-group.on{border-color:var(--cyan);background:#0f2a38;box-shadow:var(--glow-c)}
+.tabs:empty{display:none}
+.tr-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--yellow)}
+.gv-help{margin:10px 0 0}
+.opt-t{margin-top:2px}
+.opt.locked .opt-t .up{color:var(--green)}
+.part-area h4{margin:16px 0 0}
+.ink-rows,.num-set{display:flex;flex-direction:column;gap:12px;margin-top:16px}
+.ink-row,.num-set .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.ink-row>span,.num-set .row>span{min-width:3em;font-weight:700}
+.ink{width:44px;height:44px;border-radius:50%;border:2px solid #3a4258;background:var(--c);cursor:pointer}
+.ink.on{border-color:#fff;box-shadow:0 0 0 3px var(--cyan)}
+.num-v{font-size:1.6em;min-width:2em;text-align:center}
+.su-row{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-top:12px}
+.su-row.off{opacity:.55}
+.su-h{display:flex;gap:12px;align-items:baseline;flex-wrap:wrap}
+.su-h b{font-size:1.1em}
+.su-c{display:grid;grid-template-columns:4em 60px 1fr 60px 4em;gap:10px;align-items:center;margin-top:10px;font-weight:800;text-align:center}
+.su-c .btn{padding:0;min-height:52px}
+.su-dots{display:flex;justify-content:space-between;align-items:center;position:relative}
+.su-dots::before{content:"";position:absolute;left:8px;right:8px;height:4px;background:#2a3145;border-radius:2px}
+.su-dots i{position:relative;width:16px;height:16px;border-radius:50%;background:#3a4258}
+.su-dots i.mid{outline:2px solid #6b7690}
+.su-dots i.on{background:var(--cyan);width:30px;height:30px;box-shadow:var(--glow-c)}
+.su-res{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+@media (max-width:600px){.su-c{grid-template-columns:3em 48px 1fr 48px 3em;font-size:.85em}}
+.garage .opt small{font-size:.82em}
+
+/* 横長の画面：車を左に止めて、右でパーツを選ぶ（車を見ながら試着できる） */
+@media (min-width:900px) and (orientation:landscape){
+  .page.garage{display:grid;grid-template-columns:minmax(0,46fr) minmax(0,54fr);grid-template-rows:auto 1fr;gap:12px 14px;align-items:start}
+  .garage>*{margin:0;min-width:0}
+  .garage>.garage-view{grid-column:1;grid-row:1/3;position:sticky;top:80px;grid-template-columns:1fr;gap:8px;padding:12px}
+  .garage>.car-strip,.garage>.gv-parts{grid-column:2}
+  .garage .gv-trial{order:1;padding:8px 10px;gap:8px}
+  .garage .gv-info{order:2}
+  .garage .gv-info h2{margin:4px 0;font-size:1.15em}
+  .garage .gv-time{margin-top:4px}
+  .garage .gv-trial .grow small{display:block}
+  .garage .gv-group{font-size:.95em;padding:4px}
+  .garage .cs-item{width:112px;min-width:112px}
+}
+.garage-view.trying .gv-info>div:first-child,.garage-view.trying .gv-info>.muted,.garage-view.trying .perks{display:none}
+@media (max-width:899px),(orientation:portrait){
+  .garage .gv-car canvas,.garage .gv-car .car-svg{max-height:300px}
+  .garage .gv-info>.muted,.garage .perks{display:none}
+  .garage .statbars{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .garage .sb{grid-template-columns:auto 1fr auto;gap:6px}
+}
