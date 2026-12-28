@@ -1,6 +1,6 @@
 // 保存データ管理（localStorage）
 const KEY = 'mathdrift.save';
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 3;
 
 function defaults() {
   return {
@@ -58,8 +58,6 @@ function migrate(data) {
   }
   // v3：獲得GPを2倍にし、ランクの必要XPも2倍にした。これまでのXPを2倍にして、ランクが下がらないようにする
   if ((data.version || 1) < 3) data.xp = (data.xp || 0) * 2;
-  // v4：オーバルレースを3周→1周にした。3周の記録とゴーストは比べられないので消す
-  if ((data.version || 1) < 4 && data.race) Object.assign(data.race, { best: {}, bestLap: {}, bestLapAll: null, ghost: null });
   data.version = SAVE_VERSION;
   return data;
 }

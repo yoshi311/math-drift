@@ -1,4 +1,4 @@
-// オーバルレース（タイムアタック）：エントリー → カウントダウン → 1周 → リザルト
+// オーバルレース（タイムアタック）：エントリー → カウントダウン → 3周 → リザルト
 // 燃料を1使って走る。ライバル3台と、自分のベストのゴーストが一緒に走る
 import * as THREE from '../vendor/three/three.module.min.js';
 import { state, save } from '../state.js';
@@ -44,13 +44,13 @@ export function raceScreen(app) {
     app.innerHTML = `${topbar('🏁 オーバルレース')}
     <div class="page race-entry">
       <section class="panel neon re-main">
-        <div class="panel-title">MATH DRIFT SPEEDWAY　1周1.55km タイムアタック${LAPS > 1 ? ` × ${LAPS}周` : ''}</div>
+        <div class="panel-title">MATH DRIFT SPEEDWAY　1周1.55km × ${LAPS}周</div>
         <div class="re-car">${carSVG(carId, getConfig(state, carId))}</div>
         <div class="re-info">
           <h2>${esc(car.name)}</h2>
           <div class="re-recs">
             <div><small>この車のベスト</small><b class="en">${fmtTime(r.best[carId])}</b></div>
-            <div><small>走った回数</small><b class="en">${r.runs || 0}<i class="muted" style="font-size:.6em;font-style:normal"> 回（1位 ${r.wins || 0}）</i></b></div>
+            <div><small>ベストラップ</small><b class="en">${fmtTime(r.bestLap[carId])}</b></div>
             <div><small>ゴースト</small><b class="en">${r.ghost ? fmtTime(r.ghost.total) : '---'}</b>${r.ghost ? `<small>${esc(carById(r.ghost.car).name)}</small>` : ''}</div>
           </div>
           <div class="fuel">⛽ 燃料 ${Array.from({ length: FUEL_MAX }, (_, i) => `<i class="${i < fuel ? 'on' : ''}"></i>`).join('')} <b class="en">${fuel}/${FUEL_MAX}</b></div>
@@ -138,11 +138,11 @@ export function raceScreen(app) {
     const placeCam = (dt, snap) => {
       const g = meshes.get(me);
       F.set(1, 0, 0).applyQuaternion(g.quaternion); F.y = 0; F.normalize();
-      const want = tmp.copy(g.position).addScaledVector(F, -5.4); want.y += 1.85;
+      const want = tmp.copy(g.position).addScaledVector(F, -8.6); want.y += 3.1;
       const k = snap ? 1 : 1 - Math.exp(-dt * 7);
-      camPos.lerp(want, k); camLook.lerp(g.position.clone().addScaledVector(F, 6).add(new THREE.Vector3(0, .85, 0)), snap ? 1 : 1 - Math.exp(-dt * 10));
+      camPos.lerp(want, k); camLook.lerp(g.position.clone().addScaledVector(F, 9).add(new THREE.Vector3(0, 1.1, 0)), snap ? 1 : 1 - Math.exp(-dt * 10));
       camera.position.copy(camPos); camera.lookAt(camLook);
-      camera.fov = 54 + Math.min(10, me.v * .15); camera.updateProjectionMatrix();
+      camera.fov = 60 + Math.min(14, me.v * .2); camera.updateProjectionMatrix();
       sky.position.copy(camera.position);
     };
     const drawAll = () => {
@@ -228,7 +228,7 @@ export function raceScreen(app) {
         <div class="en rh-label">${pos === 1 ? 'WINNER!' : 'FINISH'}</div>
         <div class="rh-score en">${fmtTime(total)}</div>
         ${newBest ? `<div class="rh-gp en">${oldBest == null ? 'FIRST RECORD' : 'NEW RECORD!'}</div>` : `<div class="muted">この車のベスト ${fmtTime(oldBest)}（あと ${(total - oldBest).toFixed(2)} 秒）</div>`}
-        ${laps.length < 2 ? '' : `<div class="rr-laps">${laps.map((t, i) => `<div class="${t === bestLap ? 'best' : ''}"><small>LAP ${i + 1}</small><b class="en">${fmtTime(t)}</b></div>`).join('')}</div>`}
+        <div class="rr-laps">${laps.map((t, i) => `<div class="${t === bestLap ? 'best' : ''}"><small>LAP ${i + 1}</small><b class="en">${fmtTime(t)}</b></div>`).join('')}</div>
         <div class="rh-gp en">+${gp} GP</div>
         ${rewards.map(([w, g]) => `<div class="small">${w}　+${g}GP</div>`).join('')}
         ${newAll && oldAll != null ? '<div class="small hc">ゴーストを、この走りに入れかえたよ</div>' : ''}

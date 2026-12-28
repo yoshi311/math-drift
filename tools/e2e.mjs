@@ -202,8 +202,8 @@ async function runQuizToEnd(wrongIdx = new Set(), label = '') {
   const rs = await ev(`window.__raceStats`); console.log('race stats', JSON.stringify(rs));
   const st6 = await ev(`JSON.parse(localStorage.getItem('mathdrift.save'))`);
   assert(st6.race.fuel === fuel0 - 1, `fuel used ${fuel0} → ${st6.race.fuel}`);
-  assert(st6.race.runs === 1 && st6.race.best.ae86 > 25 && st6.race.bestLapAll > 25, 'race record saved ' + JSON.stringify(st6.race.best));
-  assert(st6.race.ghost && st6.race.ghost.rec.length > 200 && st6.race.ghost.car === 'ae86', 'ghost saved');
+  assert(st6.race.runs === 1 && st6.race.best.ae86 > 60 && st6.race.bestLapAll > 20, 'race record saved ' + JSON.stringify(st6.race.best));
+  assert(st6.race.ghost && st6.race.ghost.rec.length > 300 && st6.race.ghost.car === 'ae86', 'ghost saved');
   // 燃料0では走れない
   await ev(`import(new URL('js/state.js', location.href).href).then(m => { m.state.race.fuel = 0; })`);
   await ev(`location.hash='#/home'`); await sleep(300);

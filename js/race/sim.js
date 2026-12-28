@@ -2,7 +2,7 @@
 import { L, W, APRON, BANK_STR, BANK_TURN, at, wrap } from './track.js';
 
 const G = 9.81;
-export const LAPS = 1;
+export const LAPS = 3;
 export const CAR_LEN = 4.4, CAR_W = 1.85;
 const D_MAX = W / 2 + 1.2 - CAR_W / 2 - .05;   // 外側のウォール
 const D_APRON = -W / 2 - APRON;                 // ここより内側は芝
