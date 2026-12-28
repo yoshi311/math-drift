@@ -28,9 +28,11 @@ const MODELS = {
 // 共通形式：単位 m・前が +z・後端 z=0・地面 y=0。ボディ色＝Paint、ガラス＝Glass、ホイール＝Wheel_FL/FR/RL/RR（作者は models/CREDITS.md）
 for (const id of ['ae86l', 'r32', 'gc8', 's15', 'a80', 'nsx', 'na6', 'gr86', 'gryaris', 'kpgc10', 's30', 'fd3s', 'ct9a', 'rz34', 'r34', 't2000gt', 'fk8', 'r35', 'lfa'])
   MODELS[id] = { url: `../../models/${id}.glb`, scale: 1, zMin: 0, yMin: 0, paint: ['Paint'], tone: ['Tone'], glass: ['Glass'], wheel: /^Wheel_(FL|FR|RL|RR)$/ };
+MODELS.rz34.flip = MODELS.t2000gt.flip = true;
 const MODEL_SCENE = new Map(), MODEL_LOAD = new Map();
 // 読み込んだモデルは、メモリを食うので最近使った数台だけ残す（iPad 対策）
-const KEEP = 3;
+let KEEP = 3;
+export function setModelKeep(n) { KEEP = n; } // レースでは一度に5台ぶん使う
 function touchModel(id) {
   if (!MODEL_SCENE.has(id)) return;
   const sc = MODEL_SCENE.get(id); MODEL_SCENE.delete(id); MODEL_SCENE.set(id, sc);
@@ -55,6 +57,7 @@ function buildFromModel(id, cfg, mats, root, bodyG) {
   const m = src.clone(true);
   m.rotation.y = Math.PI / 2; m.scale.setScalar(M.scale);
   m.position.set(-M.zMin * M.scale, -M.yMin * M.scale, 0);
+  if (M.flip) { m.rotation.y = -Math.PI / 2; m.position.x = SHAPES[id].len / 1000; } // 元データが後ろ向きの車
   const tintOp = [.55, .78, .93][cfg.tint || 0];
   const front = mt => { const c = mt.clone(); c.side = THREE.FrontSide; return c; };
   const paintF = front(mats.paint), toneF = cfg.tone ? front(mats.tone) : paintF;
@@ -81,8 +84,11 @@ function buildFromModel(id, cfg, mats, root, bodyG) {
   for (const w of wheels) { const k = (w.name.match(/FL|FR|RL|RR/) || ['XX'])[0]; (boxes[k] ||= new THREE.Box3()).union(new THREE.Box3().setFromObject(w, true)); }
   const centers = {};
   for (const [k, b] of Object.entries(boxes)) { const c = b.getCenter(new THREE.Vector3()); c.r = (b.max.y - b.min.y) / 2; centers[k] = c; }
+  // ホイールごとに中心の軸（pivot）を作って付ける → レースで回せる
+  for (const [k, c] of Object.entries(centers)) { const pv = new THREE.Group(); pv.rotation.order = 'YXZ'; pv.position.copy(c); root.add(pv); c.pivot = pv; }
+  root.updateMatrixWorld(true);
   for (const w of wheels) {
-    root.attach(w);
+    centers[(w.name.match(/FL|FR|RL|RR/) || ['XX'])[0]].pivot.attach(w);
     if (cfg.wheel && cfg.wheel !== 'stock') w.visible = false;
   }
   bodyG.position.y = hy;
@@ -466,11 +472,12 @@ export function buildCar(carId, cfg) {
   }
   root.add(bodyG);
   // ホイール
+  const pivots = wheelCenters ? Object.values(wheelCenters).map(c => c.pivot) : [];
   const wz = x => (B.hwAt(x) * .985 - 95) * MM;
   if (wheelCenters) {
     // glbのホイール位置に、選んだ社外ホイールを置く（純正のときはglbのホイールをそのまま使う）
-    if (cfg.wheel && cfg.wheel !== 'stock') for (const c of Object.values(wheelCenters)) { const s = c.z > 0 ? 1 : -1; const w = buildWheel({ ...S, tire: c.r * 2 / MM }, cfg, s, mats); w.position.set(c.x, c.y, c.z - s * .02); root.add(w); }
-  } else for (const wxm of [len - S.fo, len - S.fo - S.wb]) for (const s of [-1, 1]) { const w = buildWheel(S, cfg, s, mats); w.position.set(wxm * MM, S.tire / 2 * MM, s * wz(wxm)); root.add(w); }
+    if (cfg.wheel && cfg.wheel !== 'stock') for (const c of Object.values(wheelCenters)) { const s = c.z > 0 ? 1 : -1; const w = buildWheel({ ...S, tire: c.r * 2 / MM }, cfg, s, mats); w.position.set(0, 0, -s * .02); c.pivot.add(w); }
+  } else for (const wxm of [len - S.fo, len - S.fo - S.wb]) for (const s of [-1, 1]) { const w = buildWheel(S, cfg, s, mats); const pv = new THREE.Group(); pv.rotation.order = 'YXZ'; pv.position.set(wxm * MM, S.tire / 2 * MM, s * wz(wxm)); pv.add(w); root.add(pv); pivots.push(pv); }
   // ネオン
   if (cfg.neon) {
     const t = canvasTex(256, 128, (g, w, h) => { const r = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2); r.addColorStop(0, cfg.neon); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
@@ -480,7 +487,7 @@ export function buildCar(carId, cfg) {
   // 接地影
   const blob = new THREE.Mesh(new THREE.PlaneGeometry(len * MM * 1.12, B.hw0 * 2 * MM * 1.35), new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, depthWrite: false }));
   blob.name = 'blob'; blob.rotation.x = -Math.PI / 2; blob.position.set(len / 2 * MM, .002, 0); root.add(blob);
-  root.userData = { len: len * MM, width: B.hw0 * 2 * MM };
+  root.userData = { len: len * MM, width: B.hw0 * 2 * MM, wheels: pivots, tireR: S.tire / 2 * MM };
   return root;
 }
 
@@ -556,7 +563,7 @@ function frame(camera, root, view) {
   }
   camera.updateProjectionMatrix();
 }
-function dispose(obj) {
+export function dispose(obj) {
   obj.traverse(o => { if (o.userData.shared) { const m = o.material; if (m && m.userData?.own) m.dispose(); return; } if (o.geometry) o.geometry.dispose(); const m = o.material; if (m) (Array.isArray(m) ? m : [m]).forEach(x => { if (x.map && x.map !== CARBON && x.map !== BLOB && x.map !== PLATE) x.map.dispose(); x.dispose(); }); });
 }
 

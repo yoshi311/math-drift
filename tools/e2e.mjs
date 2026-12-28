@@ -190,6 +190,31 @@ async function runQuizToEnd(wrongIdx = new Set(), label = '') {
   const st4 = await ev(`JSON.parse(localStorage.getItem('mathdrift.save'))`);
   assert(st4.garage.ownedParts.includes('wing-3') && st4.garage.cars.ae86?.wing === 3, 'GT wing bought & equipped');
 
+  // オーバルレース（test=1：自動走行・早送り）
+  const sv = () => ev(`JSON.parse(localStorage.getItem('mathdrift.save'))`);
+  const mod = `import(new URL('js/state.js', location.href).href)`;
+  const f0 = (await sv()).race.fuel; assert(f0 >= 1, 'fuel from study ' + f0);
+  await ev(`location.hash='#/race'`); await sleep(600);
+  await shot('e2e-race-entry');
+  await click('[data-act=start]'); for (let i = 0; i < 40 && !(await exists('.rc-hud')); i++) await sleep(500);
+  assert(await exists('.rc-hud'), 'race started');
+  await click('.rc-exit'); await sleep(400); await click('.modal [data-i="1"]'); await sleep(600);
+  assert(await exists('.race-entry') && (await sv()).race.fuel === f0, 'quit keeps fuel');
+  await ev(`location.hash='#/race?test=1'`); await sleep(600);
+  await click('[data-act=start]');
+  for (let i = 0; i < 150 && !(await exists('.race-result')); i++) await sleep(1000);
+  assert(await exists('.race-result'), 'race finished'); await shot('e2e-race-result');
+  console.log('race', JSON.stringify(await ev('window.__race')));
+  const rs = (await sv()).race;
+  assert(rs.fuel === f0 - 1 && rs.runs === 1 && rs.best.ae86 > 25 && rs.best.ae86 < 60 && rs.bestAll === rs.best.ae86, 'race saved ' + JSON.stringify({ ...rs, ghost: 0 }));
+  assert(rs.ghost?.car === 'ae86' && rs.ghost.rec.length > 400, 'ghost saved');
+  await ev(`${mod}.then(m => { m.state.race.fuel = 0; })`);
+  await click('[data-act=again]'); await sleep(400);
+  assert(await ev(`document.querySelector('[data-act=start]').disabled`) === true, 'no fuel → cannot start');
+  // 古いセーブデータ：前のレースの記録だけ消え、ほかは残る
+  const mg = await ev(`${mod}.then(m => { const keep = m.exportJSON(); const old = JSON.parse(keep); old.version = 4; old.race = { fuel: 2, runs: 7, wins: 1, best: { ae86: 41 }, bestLap: { ae86: 41 }, bestLapAll: 41, ghost: { car: 'ae86', rec: [1, 2] } }; m.importJSON(JSON.stringify(old)); const a = JSON.parse(m.exportJSON()); delete old.race; old.version = 3; m.importJSON(JSON.stringify(old)); const b = JSON.parse(m.exportJSON()); m.importJSON(keep); return { a: a.race, b: b.race, v: a.version, same: ['gp', 'xp', 'garage', 'progress', 'history', 'battles'].every(k => JSON.stringify(a[k]) === JSON.stringify(old[k]) && JSON.stringify(b[k]) === JSON.stringify(old[k])) }; })`);
+  assert(mg.v === 5 && mg.a.fuel === 2 && mg.a.runs === 7 && !mg.a.ghost && !Object.keys(mg.a.best).length && mg.b.fuel === 3 && mg.same, 'old saves migrate ' + JSON.stringify(mg));
+
   // そのほかの画面
   for (const [h, n] of [['#/map', 'map'], ['#/chapter/g1-c5', 'chapter5'], ['#/notes', 'notes'], ['#/records', 'records'], ['#/settings', 'settings'], ['#/dealer', 'dealer'], ['#/attack', 'attack'], ['#/maint', 'maint'], ['#/home', 'home2']]) {
     await ev(`location.hash='${h}'`); await sleep(700);

@@ -1,6 +1,6 @@
 // 保存データ管理（localStorage）
 const KEY = 'mathdrift.save';
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 5;
 
 function defaults() {
   return {
@@ -26,7 +26,8 @@ function defaults() {
       ownedParts: ['color-white', 'color-black', 'color-red', 'wheel-steel', 'wheel-mesh'],
       cars: {}
     },
-    settings: { fs: 'm', contrast: 'normal', sound: true, anim: true, timer: false }
+    race: { fuel: 3, runs: 0, wins: 0, best: {}, bestAll: null, ghost: null }, // オーバルレース（best＝車ごとの最速タイム・秒）
+    settings: { fs: 'm', contrast: 'normal', sound: true, anim: true, timer: false, raceAssist: true }
   };
 }
 
@@ -57,6 +58,8 @@ function migrate(data) {
   }
   // v3：獲得GPを2倍にし、ランクの必要XPも2倍にした。これまでのXPを2倍にして、ランクが下がらないようにする
   if ((data.version || 1) < 3) data.xp = (data.xp || 0) * 2;
+  // v5：オーバルレースを作り直した。前のコースの記録とゴーストは比べられないので消す（燃料・走った回数は残す）
+  if ((data.version || 1) < 5) { const { fuel, runs, wins } = data.race; data.race = { fuel, runs, wins, best: {}, bestAll: null, ghost: null }; }
   data.version = SAVE_VERSION;
   return data;
 }

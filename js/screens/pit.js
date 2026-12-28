@@ -8,7 +8,7 @@ import { GRADES, chapters, steps, problems } from '../../data/curriculum/index.j
 import { runQuiz } from '../components/quiz.js';
 import { briefHTML } from './step.js';
 import { dueList, condition, completeMaint, doneToday, MAINT_MAX } from '../maint.js';
-import { addGP, track, checkAchievements } from '../gamify.js';
+import { addGP, addFuel, track, checkAchievements } from '../gamify.js';
 import { sfx } from '../util.js';
 
 const ST = {
@@ -109,7 +109,7 @@ export function maintScreen(app) {
       const ok = res.filter(r => r.ok).length;
       const first = !doneToday();
       const bonus = completeMaint();
-      if (bonus) { addGP(bonus, 'メンテ完了', true); track('maint'); }
+      if (bonus) { addGP(bonus, 'メンテ完了', true); track('maint'); addFuel(1, '今日のメンテ'); }
       checkAchievements();
       sfx.fanfare();
       const after = condition();

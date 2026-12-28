@@ -66,6 +66,7 @@ export function settingsScreen(app) {
       <div class="set-row"><span>コントラスト</span>${opt('contrast', 'normal', 'ふつう')}${opt('contrast', 'high', 'くっきり')}</div>
       <div class="set-row"><span>効果音</span>${opt('sound', true, 'ON')}${opt('sound', false, 'OFF')}</div>
       <div class="set-row"><span>アニメーション</span>${opt('anim', true, 'ON')}${opt('anim', false, 'OFF')}</div>
+      <div class="set-row"><span>レースのアシスト</span>${opt('raceAssist', true, 'ON')}${opt('raceAssist', false, 'OFF')}</div>
     </section>
     <section class="panel"><div class="panel-title">セーブデータ</div>
       <p class="muted small">データはこのiPadのブラウザに保存されています。ブラウザの履歴・Webサイトデータを消すと消えてしまうので、ときどきバックアップしよう。</p>
