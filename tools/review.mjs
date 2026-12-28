@@ -1,6 +1,6 @@
 // 見直しが終わった章の、文の長さ・1行1計算・小さな問いの検査。validate.mjs から呼ぶ
 import { splitSentences, splitQuestion, isWrong } from '../js/easy.js';
-export const DONE = ['g1-c1', 'g1-c2', 'g1-c3', 'g1-c4', 'g1-c5', 'g1-c6', 'g1-c7', 'g2-c1', 'g2-c2','g2-c3','g2-c4','g2-c5'];
+export const DONE = ['g1-c1', 'g1-c2', 'g1-c3', 'g1-c4', 'g1-c5', 'g1-c6', 'g1-c7', 'g2-c1', 'g2-c2','g2-c3','g2-c4','g2-c5','g2-c6','g2-c7'];
 export const MAXLEN = 40;
 export const plain = s => String(s).replace(/&lt;/g, '＜').replace(/&gt;/g, '＞').replace(/<br\s*\/?>/g, '\n').replace(/<[^>]+>/g, '');
 export const len = s => plain(s).replace(/[{}\s]/g, '').length;
