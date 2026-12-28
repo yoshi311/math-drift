@@ -8,6 +8,8 @@ import { pitScreen, pitSingle, notesScreen, maintScreen } from './screens/pit.js
 import { attackScreen } from './screens/attack.js';
 import { raceScreen } from './screens/race.js';
 import { garageScreen, dealerScreen } from './screens/garage.js';
+import { showTerm, sayItems } from './easy.js';
+import { speak, stopSpeech } from './speech.js';
 import { recordsScreen, settingsScreen, applySettings } from './screens/misc.js';
 
 applySettings();
@@ -31,6 +33,13 @@ route('/records', recordsScreen);
 route('/settings', settingsScreen);
 
 start();
+
+// やさしいモード：用語の説明と、ブリーフィングの読み上げ
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-gl]'); if (g) { showTerm(g.dataset.gl); return; }
+  const b = e.target.closest('[data-saybrief]'); if (b) speak(sayItems(b.closest('[data-saybox]')), b);
+});
+window.addEventListener('hashchange', stopSpeech);
 
 window.addEventListener('save-error', () => toast('⚠ 保存容量がいっぱいです。設定からバックアップを取り、不要なメモを消してください'));
 

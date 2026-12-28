@@ -5,6 +5,8 @@ import { go } from '../router.js';
 import { topbar, stars, chara } from '../ui.js';
 import { fmt } from '../mathfmt.js';
 import { steps, chapters, nextStep } from '../../data/curriculum/index.js';
+import { easyOn, easyLines, easyHTML, splitSentences, sayItems, easyPractice, easyMain } from '../easy.js';
+import { speak, stopSpeech, canSpeak } from '../speech.js';
 import { runQuiz } from '../components/quiz.js';
 import { addGP, addFuel, track, checkAchievements } from '../gamify.js';
 import { carSVG, getConfig } from '../components/car-render.js';
@@ -15,6 +17,13 @@ import { CHARS } from '../../data/story/index.js';
 import { playStory, hasScene } from './story.js';
 
 export function briefHTML(st) {
+  if (easyOn()) return st.brief.map((b, i) => { const seen = new Set(); return `<div class="brief-card ez" data-saybox>
+    <div class="brief-h"><span class="en">POINT ${i + 1}</span><span data-say="${encodeURIComponent(b.h)}">${easyHTML(b.h)}</span></div>
+    <div class="brief-b">${easyLines(splitSentences(b.b), seen)}</div>
+    ${b.fig ? `<div class="fig">${b.fig}</div>` : ''}
+    ${b.ex ? `<div class="brief-ex"><div class="en ex-label">れい</div>${easyLines(splitSentences(b.ex), seen)}</div>` : ''}
+    ${canSpeak() ? '<button class="btn btn-sm say" data-saybrief>🔊 せつめいをきく</button>' : ''}
+  </div>`; }).join('');
   return st.brief.map((b, i) => `<div class="brief-card">
     <div class="brief-h"><span class="en">POINT ${i + 1}</span>${fmt(b.h)}</div>
     <div class="brief-b">${fmt(b.b)}</div>
@@ -32,6 +41,7 @@ export function stepScreen(app, { id }) {
   let page = 0;
 
   function brief() {
+    stopSpeech();
     const n = st.brief.length;
     app.innerHTML = `${topbar(`${st.label}　${esc(st.title)}`, { back: `#/chapter/${ch.id}` })}
     <div class="page step-brief">
@@ -56,11 +66,12 @@ export function stepScreen(app, { id }) {
   }
 
   function practice() {
+    stopSpeech();
     app.onclick = null;
     if (!st.practice?.length) return main();
     sfx.rev();
     cleanup = runQuiz(app, {
-      title: `${st.label} ${st.title}`, problems: st.practice, mode: 'practice', modeLabel: '練習走行', requeueWrong: true,
+      title: `${st.label} ${st.title}`, problems: easyOn() ? easyPractice(st.practice) : st.practice, mode: 'practice', modeLabel: '練習走行', requeueWrong: true,
       onExit: () => go(`/chapter/${ch.id}`),
       onFinish: res => intermission(res),
     });
@@ -82,10 +93,11 @@ export function stepScreen(app, { id }) {
   }
 
   function main() {
+    stopSpeech();
     app.onclick = null;
     sfx.rev();
     cleanup = runQuiz(app, {
-      title: `${st.label} ${st.title}`, problems: st.main, mode: 'main', modeLabel: '本番走行',
+      title: `${st.label} ${st.title}`, problems: easyOn() ? easyMain(st.main, !!state.progress[id]?.cleared) : st.main, mode: 'main', modeLabel: '本番走行',
       drive: {},
       onExit: () => go(`/chapter/${ch.id}`),
       onFinish: (res, dr) => result(res, dr),
@@ -147,7 +159,7 @@ export function stepScreen(app, { id }) {
 
   const phase = new URLSearchParams(location.hash.split('?')[1] || '').get('phase');
   if (phase === 'main') main(); else if (phase === 'practice') practice(); else brief();
-  return () => { if (cleanup) cleanup(); app.onclick = null; };
+  return () => { stopSpeech(); if (cleanup) cleanup(); app.onclick = null; };
 }
 
 // ===== ライバルバトル =====

@@ -6,13 +6,17 @@ import { createMemo } from './memo.js';
 import { recordAnswer, addGP } from '../gamify.js';
 import { createDrive } from './drive.js';
 import { state } from '../state.js';
+import { easyOn, easyHTML, questionHTML, makeChoices, guideSteps, easyLines, sayItems, splitSentences } from '../easy.js';
+import { speak, stopSpeech, canSpeak } from '../speech.js';
 
 const LABELS = ['A', 'B', 'C', 'D', 'E', 'F'];
 
 /**
- * opts: { drive:{startCombo} で走行HUD, title, problems, mode:'practice'|'main'|'battle'|'review', requeueWrong, header(html), onAnswer(ok, p), onFinish(results), onExit, modeLabel }
+ * opts: { drive:{startCombo} で走行HUD, title, problems, mode:'practice'|'main'|'battle'|'review', requeueWrong, header(html), onAnswer(ok, p), noGuide（やさしいモードの「いっしょにとく」を出さない）, onFinish(results), onExit, modeLabel }
  */
 export function runQuiz(root, opts) {
+  const easy = easyOn(), tx = easy ? s => easyHTML(s) : fmt; // やさしいモードでは、ふりがなと数字の色をつける
+  const guideOK = easy && !opts.noGuide && opts.mode !== 'battle';
   const queue = opts.problems.map(p => ({ p, retry: false }));
   const total = opts.problems.length;
   const results = new Map(); // id → {ok(first try), hint}
@@ -49,6 +53,7 @@ export function runQuiz(root, opts) {
       const ok = await confirmBox('走行を中断する？', '途中までの記録（解いた問題の正誤）は保存されます。');
       if (ok) { cleanup(); opts.onExit && opts.onExit(); }
     }
+    if (a.dataset.act === 'say') { const box = a.closest('[data-saybox]'); speak(sayItems(box), a); return; }
     if (a.dataset.act === 'hint') showHint();
     if (a.dataset.act === 'memo') { const on = memo.toggle(); a.classList.toggle('btn-primary', on); }
   });
@@ -57,31 +62,36 @@ export function runQuiz(root, opts) {
     const el = $('.q-dots', root);
     el.innerHTML = opts.problems.map(p => {
       const r = results.get(p.id);
-      const cls = r ? (r.ok ? 'ok' : 'ng') : (cur && cur.p.id === p.id ? 'now' : '');
+      const cls = r && !r.guiding ? (r.ok ? 'ok' : 'ng') : (cur && cur.p.id === p.id ? 'now' : '');
       return `<i class="${cls}"></i>`;
     }).join('');
   }
 
+  // 読み上げボタン。data-saybox の中の data-say を順に読む
+  const sayBtn = label => easy && canSpeak() ? `<button class="btn btn-sm say" data-act="say">🔊 ${label}</button>` : '';
+
   function showHint() {
     const p = cur.p;
-    const hints = p.hint ? (Array.isArray(p.hint) ? p.hint : [p.hint]) : ['ブリーフィングのポイントを思い出そう。わからなければ答えを出して解説を読もう！'];
+    const hints = p.hint ? (Array.isArray(p.hint) ? p.hint : [p.hint]) : [easy ? '図や、色のついた数字を見てみよう。まちがえてもだいじょうぶ。' : 'ブリーフィングのポイントを思い出そう。わからなければ答えを出して解説を読もう！'];
     hintLv = Math.min(hintLv + 1, hints.length);
     hintEl.classList.remove('hidden');
-    hintEl.innerHTML = hints.slice(0, hintLv).map((h, i) => `<div><b class="hc">HINT ${i + 1}</b>　${fmt(h)}</div>`).join('');
-    cur.hint = true;
+    hintEl.innerHTML = hints.slice(0, hintLv).map((h, i) => `<div><b class="hc">HINT ${i + 1}</b>　${easy ? easyLines(splitSentences(h), new Set()) : fmt(h)}</div>`).join('') + sayBtn('ヒントをきく');
+    hintEl.dataset.saybox = '';
+    cur.hint = !easy; // やさしいモードでは、ヒントを見ても★は減らない
   }
 
   function load() {
+    stopSpeech();
     if (memo) { memo.destroy(); memo = null; }
     if (idx >= queue.length) return finish();
     const { p, retry } = queue[idx];
-    cur = { p, retry, answered: false, value: new MathInput(), values: (p.fields || []).map(() => new MathInput()), focus: 0, sel: null, order: [], hint: false };
+    cur = { p, retry, answered: false, value: new MathInput(), values: (p.fields || []).map(() => new MathInput()), focus: 0, sel: null, order: [], hint: false, guided: !!queue[idx].guided, picks: easy ? makeChoices(p) : null, input: false };
     hintLv = 0;
     hintEl.classList.add('hidden'); hintEl.innerHTML = '';
     const no = retry ? 'RETRY' : `Q${opts.problems.indexOf(p) + 1}`;
     card.dataset.pid = p.id;
     card.innerHTML = `<div class="q-no en">${no}<span class="muted"> / ${total}</span>${retry ? ' <span class="chip r">リトライ</span>' : ''}${histChip(p.id)}</div>
-      <div class="q-text">${fmt(p.q)}</div>${p.fig ? `<div class="fig">${p.fig}</div>` : ''}`;
+      ${easy ? `<div class="q-text ez" data-saybox>${questionHTML(p)}${sayBtn('もんだいをきく')}</div>` : `<div class="q-text">${fmt(p.q)}</div>`}${p.fig ? `<div class="fig">${p.fig}</div>` : ''}`;
     memo = createMemo(qpane, toolbar, p.id);
     $('[data-act=memo]', root).classList.remove('btn-primary');
     renderAnswer();
@@ -97,25 +107,30 @@ export function runQuiz(root, opts) {
   }
 
   // ===== 解答UI =====
+  const BACK = '<button class="btn btn-sm btn-ghost" data-act="pick">☰ 3つからえらぶ</button>';
   function renderAnswer() {
     const p = cur.p;
     let html = '';
-    if (p.type === 'num' || p.type === 'expr') {
+    const pick = cur.picks && !cur.input;
+    if (pick) {
+      html = `<div class="ez-pick" data-saybox>${sayBtn('こたえをきく')}<div class="choices">${cur.picks.map((c, i) => `<button class="choice" data-opt="${i}" data-val="${esc(c.val)}"><span class="lbl">${i + 1}</span><span data-say="${encodeURIComponent(`${i + 1}番。${c.label}`)}">${tx(c.label)}</span></button>`).join('')}</div></div>
+        ${p.type !== 'choice' ? '<button class="btn btn-sm btn-ghost" data-act="input">⌨ 自分で入力する</button>' : ''}`;
+    } else if (p.type === 'num' || p.type === 'expr') {
       html = `<div class="answer-box focus" data-field="0">${p.pre ? `<span class="pre">${fmt(p.pre)}</span>` : ''}<span class="val"></span>${p.unit ? `<span class="unit">${fmt(p.unit)}</span>` : ''}</div>
-        <div class="kp">${keypadHTML(p.type, p.answer)}</div>`;
+        <div class="kp">${keypadHTML(p.type, p.answer)}</div>${cur.picks ? BACK : ''}`;
     } else if (p.type === 'fields') {
       html = `<div class="fields">${p.fields.map((f, i) => `<div class="answer-box${i === 0 ? ' focus' : ''}" data-field="${i}"><span class="pre">${fmt(f.pre)}</span><span class="val"></span>${f.unit ? `<span class="unit">${fmt(f.unit)}</span>` : ''}</div>`).join('')}</div>
-        <div class="kp">${keypadHTML(p.fields.some(f => f.kind === 'expr') ? 'expr' : 'num', p.fields.map(f => f.answer).join(' '))}</div>`;
+        <div class="kp">${keypadHTML(p.fields.some(f => f.kind === 'expr') ? 'expr' : 'num', p.fields.map(f => f.answer).join(' '))}</div>${cur.picks ? BACK : ''}`;
     } else if (p.type === 'choice') {
       cur.perm = p.noShuffle ? p.options.map((_, i) => i) : shuffle(p.options.map((_, i) => i));
       html = `<div class="choices">${cur.perm.map((oi, i) => `<button class="choice" data-opt="${oi}"><span class="lbl">${LABELS[i]}</span><span>${fmt(p.options[oi])}</span></button>`).join('')}</div>`;
     } else if (p.type === 'order') {
       cur.pool = shuffle(p.items.map((_, i) => i));
-      html = `<div class="muted small">タップした順に並ぶよ。もう一度タップすると戻せる。</div>
+      html = `<div class="muted small">${easy ? 'タップした順にならぶよ。もう一度タップすると、もどせる。' : 'タップした順に並ぶよ。もう一度タップすると戻せる。'}</div>
         <div class="order-ans"></div><div class="order-pool"></div>`;
     }
     apane.innerHTML = `<div class="a-input">${html}</div>
-      <div class="a-actions"><button class="btn btn-primary btn-lg btn-block" data-act="check">答え合わせ ▶</button></div>
+      <div class="a-actions"><button class="btn btn-primary btn-lg btn-block" data-act="check">${easy ? 'これでOK ▶' : '答え合わせ ▶'}</button></div>
       <div class="result hidden"></div>`;
     if (p.type === 'order') renderOrder();
     updateDisplay();
@@ -123,18 +138,20 @@ export function runQuiz(root, opts) {
     if (unbindKeys) unbindKeys();
     unbindKeys = bindHardwareKeys(k => {
       if (k === 'ENTER') { const b = $('[data-act=check]', apane) || $('[data-act=next]', apane); b && b.click(); return; }
-      if (!cur.answered && (p.type === 'num' || p.type === 'expr' || p.type === 'fields')) pressKey(k);
+      if (!cur.answered && !picking() && (p.type === 'num' || p.type === 'expr' || p.type === 'fields')) pressKey(k);
     });
   }
 
   function renderOrder() {
     const p = cur.p;
-    $('.order-ans', apane).innerHTML = cur.order.map((i, n) => `<button class="order-item" data-ord-rm="${n}"><span class="no">${n + 1}</span>${fmt(p.items[i])}</button>`).join('') || '<span class="muted">ここに並ぶ</span>';
-    $('.order-pool', apane).innerHTML = cur.pool.filter(i => !cur.order.includes(i)).map(i => `<button class="order-item" data-ord-add="${i}">${fmt(p.items[i])}</button>`).join('');
+    $('.order-ans', apane).innerHTML = cur.order.map((i, n) => `<button class="order-item" data-ord-rm="${n}"><span class="no">${n + 1}</span>${tx(p.items[i])}</button>`).join('') || '<span class="muted">ここに並ぶ</span>';
+    $('.order-pool', apane).innerHTML = cur.pool.filter(i => !cur.order.includes(i)).map(i => `<button class="order-item" data-ord-add="${i}">${tx(p.items[i])}</button>`).join('');
   }
 
+  const picking = () => !!cur.picks && !cur.input;
   function updateDisplay() {
     const p = cur.p;
+    if (picking()) return;
     if (p.type === 'num' || p.type === 'expr') {
       $('.answer-box .val', apane).innerHTML = cur.value.html(!cur.answered);
     } else if (p.type === 'fields') {
@@ -168,6 +185,8 @@ export function runQuiz(root, opts) {
     const act = t.closest('[data-act]');
     if (!act) return;
     e.stopPropagation(); // 次の画面に同じタップが伝わらないように
+    if (act.dataset.act === 'input' || act.dataset.act === 'pick') { cur.input = act.dataset.act === 'input'; cur.sel = null; stopSpeech(); renderAnswer(); return; }
+    if (act.dataset.act === 'say') { speak(sayItems(act.closest('[data-saybox]')), act); return; }
     if (act.dataset.act === 'check') check();
     if (act.dataset.act === 'next') { idx++; load(); }
     if (act.dataset.act === 'retry') {
@@ -179,6 +198,7 @@ export function runQuiz(root, opts) {
 
   function grade() {
     const p = cur.p;
+    if (picking()) return cur.sel === null ? { ok: false, empty: true, msg: 'ひとつえらぼう' } : { ok: cur.picks[cur.sel].ok };
     if (p.type === 'num' || p.type === 'expr') return gradeValue(cur.value.toString(), p.answer, p.type, p);
     if (p.type === 'fields') {
       const rs = p.fields.map((f, i) => gradeValue(cur.values[i].toString(), f.answer, f.kind, p));
@@ -210,45 +230,99 @@ export function runQuiz(root, opts) {
     const p = cur.p;
     const g = grade();
     if (g.empty) { toast(g.msg); return; }
+    stopSpeech();
     cur.answered = true;
     if (unbindKeys) { unbindKeys(); unbindKeys = bindHardwareKeys(k => { if (k === 'ENTER') { const b = $('[data-act=next]', apane); b && b.click(); } }); }
     const first = !results.has(p.id);
     if (first) {
-      results.set(p.id, { ok: g.ok, hint: cur.hint });
+      results.set(p.id, { ok: g.ok, hint: cur.hint, ...(guideOK && !g.ok ? { guiding: true } : {}) });
       const { gp } = recordAnswer(p.id, g.ok, opts.mode, { memo: memo && memo.used });
-      if (drive) {
+      // 「いっしょにとく」に進むときは、もとの問題を解き終わってからスコアをつける
+      if (drive && (g.ok || !guideOK)) {
         const m = drive.answer(g.ok, cur.hint);
         const bonus = Math.round(gp * (m - 1));
         if (bonus > 0) { addGP(bonus, '', true); drive.addBoostGP(bonus); }
       }
+    } else if (cur.guided) {
+      // いっしょにといたあとの正解は、正解として数える（★は減らない）。復習のために、記録には「×」を残す
+      results.set(p.id, { ok: g.ok, hint: false, guided: true });
+      if (g.ok) addGP(5, '', true);
+      if (drive) drive.answer(g.ok, true);
     }
-    g.ok ? sfx.ok() : sfx.ng();
+    const goGuide = guideOK && !g.ok && first;
+    g.ok ? sfx.ok() : goGuide ? sfx.tap() : sfx.ng();
     // 選択肢の色
-    if (p.type === 'choice') $$('.choice', apane).forEach(b => { const oi = +b.dataset.opt; if (oi === p.answer) b.classList.add('right'); else if (oi === cur.sel) b.classList.add('wrong'); });
-    if (p.type === 'fields' && g.per) $$('.answer-box', apane).forEach((b, i) => b.classList.add(g.per[i] ? 'right' : 'wrong'));
-    if (p.type === 'num' || p.type === 'expr') $('.answer-box', apane).classList.add(g.ok ? 'right' : 'wrong');
+    if (picking()) $$('.choice', apane).forEach((b, i) => { if (cur.picks[i].ok && !goGuide) b.classList.add('right'); else if (i === cur.sel) b.classList.add('wrong'); });
+    else if (p.type === 'choice') $$('.choice', apane).forEach(b => { const oi = +b.dataset.opt; if (oi === p.answer) b.classList.add('right'); else if (oi === cur.sel) b.classList.add('wrong'); });
+    if (!picking() && p.type === 'fields' && g.per) $$('.answer-box', apane).forEach((b, i) => b.classList.add(g.per[i] ? 'right' : 'wrong'));
+    if (!picking() && (p.type === 'num' || p.type === 'expr')) $('.answer-box', apane).classList.add(g.ok ? 'right' : 'wrong');
     updateDisplay();
     $('.a-actions', apane).classList.add('hidden');
     $('.kp', apane)?.classList.add('hidden');
+    $$('[data-act=input],[data-act=pick]', apane).forEach(b => b.classList.add('hidden'));
+    if (goGuide) { dots(); return guide(g); }
     const res = $('.result', apane);
-    const canRetry = !g.ok && (opts.mode === 'practice' || opts.mode === 'review');
+    const canRetry = !g.ok && !easy && (opts.mode === 'practice' || opts.mode === 'review');
     const isLast = idx >= queue.length - 1;
     res.innerHTML = `
-      <div class="res-head ${g.ok ? 'ok' : 'ng'}"><span class="en">${g.ok ? 'CLEAR!' : 'MISS…'}</span><span>${g.ok ? (cur.retry ? 'リトライ成功！' : 'ナイスライン！') : 'コースアウト…解説でライン取りを確認しよう'}</span></div>
+      <div class="res-head ${g.ok ? 'ok' : 'ng'}"><span class="en">${g.ok ? 'CLEAR!' : easy ? 'おしい！' : 'MISS…'}</span><span>${g.ok ? (cur.guided ? 'さいごまでとけたね！' : cur.retry ? 'リトライ成功！' : 'ナイスライン！') : easy ? 'こたえを、いっしょに みてみよう' : 'コースアウト…解説でライン取りを確認しよう'}</span></div>
       ${g.msg ? `<div class="res-msg">⚠ ${esc(g.msg)}</div>` : ''}
-      ${!g.ok ? `<div class="res-ans"><span class="muted">正解</span>　<b>${answerHTML(p)}</b></div>` : ''}
-      ${g.ok ? `<button class="btn btn-sm" data-act="explain">📘 解説を見る</button>` : ''}
-      <div class="explain ${g.ok ? 'hidden' : ''}"><div class="panel-title">EXPLANATION</div>${p.explain.map(l => `<div class="ex-line">${fmt(l)}</div>`).join('')}</div>
+      ${!g.ok ? `<div class="res-ans"><span class="muted">${easy ? 'こたえ' : '正解'}</span>　<b>${easy && p.type === 'choice' ? tx(p.options[p.answer]) : answerHTML(p)}</b></div>` : ''}
+      ${g.ok ? `<button class="btn btn-sm" data-act="explain">📘 ${easy ? 'せつめいを見る' : '解説を見る'}</button>` : ''}
+      <div class="explain ${g.ok ? 'hidden' : ''}" data-saybox><div class="panel-title">${easy ? 'せつめい' : 'EXPLANATION'}</div>${easy ? easyLines(p.explain.flatMap(splitSentences), new Set(), 'ex-line') + sayBtn('せつめいをきく') : p.explain.map(l => `<div class="ex-line">${fmt(l)}</div>`).join('')}</div>
       <div class="res-btns">
         ${canRetry ? `<button class="btn" data-act="retry">↺ もう一度解く</button>` : ''}
-        <button class="btn btn-primary btn-lg grow" data-act="next">${isLast ? 'リザルトへ ▶' : '次の問題へ ▶'}</button>
+        <button class="btn btn-primary btn-lg grow" data-act="next">${isLast ? 'リザルトへ ▶' : easy ? 'つぎへ ▶' : '次の問題へ ▶'}</button>
       </div>`;
     res.classList.remove('hidden');
     res.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     dots();
     // 練習モード：間違えた問題を最後にもう一度
-    if (!g.ok && first && opts.requeueWrong && !cur.retry) queue.push({ p, retry: true });
+    if (!g.ok && (first || cur.guided) && opts.requeueWrong && !cur.retry) queue.push({ p, retry: true });
     opts.onAnswer && opts.onAnswer(g.ok, p, first);
+  }
+
+  // ===== いっしょにとく：小さな問いを1つずつ → もとの問題へ =====
+  function guide(g) {
+    const p = cur.p, list = guideSteps(p), res = $('.result', apane);
+    let n = -1;
+    $('.a-input', apane).classList.add('hidden');
+    res.innerHTML = `<div class="res-head gd"><span class="en">おしい！</span><span>いっしょに みてみよう</span></div>
+      ${g.msg ? `<div class="res-msg">${easyHTML(g.msg)}</div>` : ''}<div class="gd-dots">${list.map(() => '<i></i>').join('')}</div><div class="gd-list"></div>`;
+    res.classList.remove('hidden');
+    const box = $('.gd-list', res);
+    function step() {
+      stopSpeech(); n++;
+      $$('.gd-dots i', res).forEach((d, i) => d.classList.toggle('on', i <= n));
+      const el = document.createElement('div'); el.className = 'gd-step';
+      if (n >= list.length) {
+        el.innerHTML = `<div class="gd-end">じゅんびOK！ もとのもんだいに、もういちど ちょうせんしよう。</div><button class="btn btn-primary btn-lg btn-block" data-gd="back">もとのもんだいへ ▶</button>`;
+      } else {
+        const s = list[n]; el.dataset.saybox = '';
+        el.innerHTML = s.info ? `${easyLines(splitSentences(s.info), new Set())}${sayBtn('きく')}<button class="btn btn-primary btn-block" data-gd="ok">わかった ▶</button>`
+          : `<div class="gd-q">${easyHTML('□に入る数は？')}</div>${easyLines([s.q], new Set())}${sayBtn('きく')}<div class="gd-opts">${s.options.map((o, i) => `<button class="choice" data-gd="${i}">${easyHTML(o)}</button>`).join('')}</div><div class="gd-msg"></div>`;
+        if (s.options && !/□/.test(s.q)) $('.gd-q', el).remove();
+      }
+      box.appendChild(el);
+      el.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      el.onclick = e => {
+        const b = e.target.closest('[data-gd]'); if (!b || b.disabled) return;
+        const k = b.dataset.gd;
+        if (k === 'back') { e.stopPropagation(); queue.splice(idx + 1, 0, { p, retry: false, guided: true }); idx++; load(); return; }
+        if (k === 'ok') { sfx.tap(); b.remove(); el.classList.add('done'); step(); return; }
+        const s = list[n];
+        if (+k === s.answer) {
+          sfx.ok(); el.classList.add('done');
+          const line = $('.ez-line', el), bx = $('.box', line);
+          if (bx) bx.innerHTML = easyHTML(s.options[s.answer]);
+          if (bx) line.dataset.say = encodeURIComponent(s.q.replace(/<span class="box">□<\/span>/, s.options[s.answer]));
+          $('.gd-opts', el).remove(); $('.gd-q', el)?.remove(); $('.gd-msg', el).textContent = '⭕ そのとおり！';
+          el.onclick = null; step();
+        } else { sfx.tap(); b.disabled = true; $('.gd-msg', el).textContent = 'ちがうみたい。もういちど えらんでみよう。'; }
+      };
+    }
+    step();
+    res.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
   function finish() {
@@ -258,6 +332,7 @@ export function runQuiz(root, opts) {
   }
 
   function cleanup() {
+    stopSpeech();
     if (drive) drive.destroy();
     if (memo) { memo.destroy(); memo = null; }
     if (unbindKeys) { unbindKeys(); unbindKeys = null; }

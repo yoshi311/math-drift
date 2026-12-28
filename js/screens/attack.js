@@ -76,7 +76,7 @@ export function attackScreen(app) {
   function run(list) {
     sfx.rev();
     cleanup = runQuiz(app, {
-      title: `SCORE ATTACK ${set.wk}`, problems: list, mode: 'review', modeLabel: 'SCORE ATTACK',
+      title: `SCORE ATTACK ${set.wk}`, problems: list, mode: 'review', modeLabel: 'SCORE ATTACK', noGuide: true,
       drive: {},
       onExit: () => attackScreen(app),
       onFinish: (res, dr) => finish(res, dr),

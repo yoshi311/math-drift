@@ -10,6 +10,7 @@ import { GRADES, steps } from '../../data/curriculum/index.js';
 import { playStory } from './story.js';
 import { CHARS } from '../../data/story/index.js';
 import { condition, doneToday } from '../maint.js';
+import { applySettings } from './misc.js';
 import { weekRec, attackSet, position } from './attack.js';
 
 export function titleScreen(app) {
@@ -22,13 +23,18 @@ export function titleScreen(app) {
         <div class="panel-title">ENTRY</div>
         <label class="muted">キミの名前（ニックネーム）</label>
         <input id="pname" class="text-input" maxlength="10" placeholder="例：ハル" value="${esc(state.profile.name)}">
+        <div class="ez-choose"><span class="muted">もんだいの出し方（あとで設定から変えられる）</span>
+          <button class="choice sel" data-easy="0"><span><b>ふつう</b><small>自分で計算して入力する</small></span></button>
+          <button class="choice" data-easy="1"><span><b>やさしい</b><small>ふりがな・読み上げつき。3つからえらぶ</small></span></button></div>
         <button class="btn btn-red btn-lg btn-block" id="start">ENGINE START ▶</button>
       </div>
     </div></div>`;
+  let easy = false;
+  app.querySelectorAll('[data-easy]').forEach(b => b.onclick = () => { easy = b.dataset.easy === '1'; app.querySelectorAll('[data-easy]').forEach(x => x.classList.toggle('sel', x === b)); });
   $('#start', app).onclick = async () => {
     const v = $('#pname', app).value.trim();
     if (!v) { $('#pname', app).focus(); return; }
-    state.profile.name = v; state.profile.started = true; save(true);
+    state.profile.name = v; state.profile.started = true; state.settings.easy = easy; applySettings(); save(true);
     sfx.rev();
     await playStory('prologue');
     go('/home');
@@ -55,6 +61,8 @@ export function homeScreen(app) {
 
   app.innerHTML = `${topbar('<span class="en logo-mini">MATH<b>DRIFT</b></span>', { back: '' })}
   <div class="page home">
+    ${state.settings.easy === null ? `<section class="panel ez-banner"><div class="grow"><b>🔰 やさしいモードができたよ</b><br><small>ふりがな・読み上げ・3つからえらぶ。まちがえたら、いっしょにとける。設定でいつでも変えられる。</small></div>
+      <button class="btn btn-primary" data-ez="1">使ってみる</button><button class="btn" data-ez="0">今のまま</button></section>` : ''}
     <section class="panel neon home-hero hud">
       <div class="hero-bg">${sceneBg('garage')}</div>
       <div class="hero-lines"><i></i><i></i><i></i><i></i><i></i></div>
@@ -126,6 +134,8 @@ export function homeScreen(app) {
       }).join('')}</div>
     </section>
   </div>`;
+
+  app.querySelectorAll('[data-ez]').forEach(b => b.onclick = () => { state.settings.easy = b.dataset.ez === '1'; save(); applySettings(); homeScreen(app); });
 
   if (login || state.login.pending) {
     const p = state.login.pending;

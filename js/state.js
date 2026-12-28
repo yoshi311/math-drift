@@ -27,7 +27,7 @@ function defaults() {
       cars: {}
     },
     race: { fuel: 3, runs: 0, wins: 0, best: {}, bestAll: null, ghost: null }, // オーバルレース（best＝車ごとの最速タイム・秒）
-    settings: { fs: 'm', contrast: 'normal', sound: true, anim: true, timer: false, raceAssist: true }
+    settings: { fs: 'm', contrast: 'normal', sound: true, anim: true, timer: false, raceAssist: true, easy: null } // easy：やさしいモード（null＝まだ選んでいない）
   };
 }
 

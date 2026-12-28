@@ -126,6 +126,43 @@ async function runQuizToEnd(wrongIdx = new Set(), label = '') {
   assert(Object.values(st.progress).filter(p => p.cleared).length === stepsToRun.length, `all ${stepsToRun.length} steps cleared`);
   assert(Object.values(st.history).some(h => h.status === 'wrong') || true, 'history recorded');
 
+  // やさしいモード：3択・いっしょにとく・もとの問題に戻る・★が減らない
+  {
+    const pick = ok => ev(`(async()=>{const {problems}=await import('./data/curriculum/index.js');const p=problems[document.querySelector('.q-card').dataset.pid];
+      const a=p.type==='choice'?String(p.answer):p.type==='fields'?p.fields.map(f=>Array.isArray(f.answer)?f.answer[0]:f.answer).join('|'):String(Array.isArray(p.answer)?p.answer[0]:p.answer);
+      const b=[...document.querySelectorAll('.ez-pick .choice')].find(b=>(b.dataset.val===a)===${ok}); if(!b) return 'none'; b.click(); document.querySelector('[data-act=check]').click(); return p.id;})()`);
+    await ev(`(async()=>{const m=await import('./js/state.js');m.state.settings.easy=true;m.state.progress['g1-c1-s2-t2']={stars:0,cleared:false,best:0};m.save(true);})()`);
+    await ev(`location.hash='#/step/g1-c1-s2-t2'`); await sleep(500);
+    assert(await exists('.brief-card.ez ruby'), 'easy: briefing has furigana');
+    await shot('e2e-easy-brief');
+    await ev(`location.hash='#/step/g1-c1-s2-t2?phase=practice'`); await sleep(500);
+    assert(await ev(`document.querySelectorAll('.q-dots i').length`) === 3, 'easy: 3 practice problems');
+    assert(await exists('.ez-ask') && await ev(`document.querySelectorAll('.ez-pick .choice').length`) === 3, 'easy: asked box and 3 choices');
+    if (await exists('.gl')) { await click('.gl'); await sleep(300); assert(await exists('.modal.ez-term'), 'easy: term explanation'); await click('.modal [data-i="0"]'); await sleep(300); }
+    await click('[data-act=input]'); assert(await exists('.kp [data-key]'), 'easy: keypad by choice');
+    await click('[data-act=pick]'); assert(await exists('.ez-pick'), 'easy: back to 3 choices');
+    await ev(`location.hash='#/step/g1-c1-s2-t2?phase=main'`); await sleep(500);
+    assert(await ev(`document.querySelectorAll('.q-dots i').length`) === 5, 'easy: 5 main problems');
+    const pid = await pick(false); await sleep(200);
+    assert(await exists('.gd-step'), 'easy: wrong → small questions');
+    assert(!(await ev(`document.body.innerText.includes('コースアウト')||document.body.innerText.includes('MISS')`)), 'easy: no blaming words');
+    await shot('e2e-easy-guide');
+    let triedWrong = false;
+    for (let i = 0; i < 20 && !(await exists('[data-gd=back]')); i++) {
+      const r = await ev(`(()=>{const el=[...document.querySelectorAll('.gd-step')].pop(); const b=el.querySelector('[data-gd]:not(:disabled)'); b.click(); return b.disabled;})()`);
+      triedWrong ||= r; await sleep(60);
+    }
+    await shot('e2e-easy-guide2');
+    await click('[data-gd=back]'); await sleep(200);
+    assert(await ev(`document.querySelector('.q-card').dataset.pid`) === pid && await exists('.ez-pick'), 'easy: back to the same problem');
+    for (let i = 0; i < 5; i++) { await pick(true); await sleep(80); if (i === 0) await shot('e2e-easy-ok'); assert(await exists('.res-head.ok'), 'easy: correct ' + i); await click('[data-act=next]'); await sleep(120); }
+    await sleep(300);
+    const s3 = await ev(`(async()=>{const m=await import('./js/state.js');return {p:m.state.progress['g1-c1-s2-t2'],h:m.state.history['${pid}'].status}})()`);
+    assert(s3.p.stars === 3, 'easy: guide does not cost stars (★' + s3.p.stars + ')'); assert(s3.h === 'wrong', 'easy: kept for review');
+    await sleep(1500); await ev(`document.querySelectorAll('.modal-wrap').forEach(m=>m.remove())`);
+    await ev(`(async()=>{const m=await import('./js/state.js');m.state.settings.easy=false;m.state.history['${pid}'].status='correct';m.save(true);document.documentElement.dataset.easy='off';})()`);
+  }
+
   // ピットイン：最初の練習でわざと間違えた問題（再挑戦で正解しているので wrong は残らない場合あり）
   await ev(`location.hash='#/pit'`); await sleep(500);
   await shot('e2e-pit');

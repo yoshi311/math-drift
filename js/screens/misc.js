@@ -62,6 +62,8 @@ export function settingsScreen(app) {
         </div>
       </div></section>
     <section class="panel"><div class="panel-title">見やすさ</div>
+      <div class="set-row"><span>やさしいモード</span>${opt('easy', true, 'ON')}${opt('easy', false, 'OFF')}</div>
+      <p class="muted small set-note">ONにすると：文が短く分かれて、ふりがな・読み上げ🔊がつく。3つの中から答えをえらべる。まちがえても、いっしょにとける。1回の問題も少なめ（練習3問・本番5問）。</p>
       <div class="set-row"><span>文字の大きさ</span>${opt('fs', 's', '小')}${opt('fs', 'm', '中')}${opt('fs', 'l', '大')}</div>
       <div class="set-row"><span>コントラスト</span>${opt('contrast', 'normal', 'ふつう')}${opt('contrast', 'high', 'くっきり')}</div>
       <div class="set-row"><span>効果音</span>${opt('sound', true, 'ON')}${opt('sound', false, 'OFF')}</div>
@@ -119,5 +121,5 @@ export function settingsScreen(app) {
 
 export function applySettings() {
   const s = state.settings, h = document.documentElement;
-  h.dataset.fs = s.fs; h.dataset.contrast = s.contrast; h.dataset.anim = s.anim ? 'on' : 'off';
+  h.dataset.fs = s.fs; h.dataset.contrast = s.contrast; h.dataset.anim = s.anim ? 'on' : 'off'; h.dataset.easy = s.easy ? 'on' : 'off';
 }
