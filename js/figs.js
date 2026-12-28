@@ -400,3 +400,22 @@ export function area({ cols, rows, cells = [], unit = '' } = {}) {
   if (unit) s += txt(x0 + W + 12, y0 + H, `(${unit})`, { c: M, fs: 13, a: 'start' });
   return wrap(x0 + W + 60, y0 + H + 16, s);
 }
+
+// 縦と横で目もりのちがうグラフ（放物線・ブレーキの距離など）。x・y は [最小, 最大, 目もり]
+// curves：{f, from, to, c, label, lx, ly} / points：{x, y, label, dx, dy, c, open} / dash：点線 [x1,y1,x2,y2]
+export function plot({ x = [-4, 4, 1], y = [0, 16, 4], w = 340, h = 250, curves = [], points = [], dash = [], xl = 'x', yl = 'y' } = {}) {
+  const L = 44, R0 = 34, U = 30, B = 30, X = v => L + (v - x[0]) / (x[1] - x[0]) * (w - L - R0), Y0 = v => h - B - (v - y[0]) / (y[1] - y[0]) * (h - U - B); let s = '';
+  const nm = v => String(+v.toFixed(2)).replace('-', '−');
+  for (let v = x[0]; v <= x[1] + 1e-9; v += x[2]) { s += `<line x1="${X(v)}" y1="${Y0(y[0])}" x2="${X(v)}" y2="${Y0(y[1])}" stroke="#2a3145"/>`; if (Math.abs(v) > 1e-9) s += txt(X(v), Y0(Math.max(0, y[0])) + 16, nm(v), { c: M, fs: 12 }); }
+  for (let v = y[0]; v <= y[1] + 1e-9; v += y[2]) { s += `<line x1="${X(x[0])}" y1="${Y0(v)}" x2="${X(x[1])}" y2="${Y0(v)}" stroke="#2a3145"/>`; if (Math.abs(v) > 1e-9) s += txt(X(Math.max(0, x[0])) - 7, Y0(v) + 4, nm(v), { c: M, fs: 12, a: 'end' }); }
+  s += `<line x1="${X(x[0])}" y1="${Y0(0)}" x2="${X(x[1]) + 12}" y2="${Y0(0)}" stroke="${T}" stroke-width="2"/><line x1="${X(0)}" y1="${Y0(y[0])}" x2="${X(0)}" y2="${Y0(y[1]) - 10}" stroke="${T}" stroke-width="2"/>`;
+  s += txt(X(x[1]) + 14, Y0(0) - 6, xl, { it: xl.length < 2, a: xl.length < 2 ? 'middle' : 'end', fs: xl.length < 2 ? 16 : 13 }) + txt(X(0) + (yl.length < 2 ? -12 : -30), Y0(y[1]) - 14, yl, { it: yl.length < 2, a: yl.length < 2 ? 'middle' : 'start', fs: yl.length < 2 ? 16 : 13 }) + txt(X(0) - 10, Y0(0) + 16, 'O', { fs: 13 });
+  curves.forEach(k => {
+    const a = k.from ?? x[0], b = k.to ?? x[1]; let d = '';
+    for (let i = 0; i <= 160; i++) { const v = a + (b - a) * i / 160, q = k.f(v); if (q > y[1] + 1e-9 || q < y[0] - 1e-9 || !isFinite(q)) { d += ' '; continue; } d += (d === '' || d.endsWith(' ') ? 'M' : 'L') + X(v).toFixed(1) + ',' + Y0(q).toFixed(1); }
+    s += `<path d="${d}" fill="none" stroke="${k.c || C}" stroke-width="3"/>`; if (k.label) s += txt(X(k.lx), Y0(k.ly), k.label, { c: k.c || C, fs: 15 });
+  });
+  dash.forEach(([a, b, c, d]) => { s += `<line x1="${X(a)}" y1="${Y0(b)}" x2="${X(c)}" y2="${Y0(d)}" stroke="${Y}" stroke-width="1.6" stroke-dasharray="5 4"/>`; });
+  points.forEach(p => { s += `<circle cx="${X(p.x)}" cy="${Y0(p.y)}" r="5" fill="${p.open ? '#0b0f1a' : p.c || R}" stroke="${p.c || R}" stroke-width="2"/>`; if (p.label) s += txt(X(p.x) + (p.dx ?? 12), Y0(p.y) + (p.dy ?? -8), p.label, { c: p.c || R, fs: 14 }); });
+  return wrap(w, h, s);
+}

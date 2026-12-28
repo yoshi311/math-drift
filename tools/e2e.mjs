@@ -228,6 +228,16 @@ async function runQuizToEnd(wrongIdx = new Set(), label = '') {
   assert(st3c.battles['g3-c2']?.cleared, 'g3-c2 battle cleared');
   assert(st3c.battles['g2-c7']?.cleared && st3c.battles['g1-c1']?.cleared, 'g1/g2 records kept');
 
+  for (const [b, car] of [['g3-c3', 'evo9w'], ['g3-c4', 's30rb']]) {
+    await ev(`location.hash='#/battle/${b}'`); await sleep(500);
+    await click('#go'); await sleep(400);
+    await runQuizToEnd(new Set(), 'battle ' + b);
+    await sleep(1500);
+    if (await exists('.story')) { await shot('e2e-story-' + b); await click('.story-skip'); await sleep(500); }
+    const g = await ev(`JSON.parse(localStorage.getItem('mathdrift.save')).garage.ownedCars`);
+    assert(g.includes(car) && g.includes('s14'), car + ' unlocked (' + b + ')');
+  }
+
   // 残っている部品箱を閉じる（以降の画面写真がかくれないように）
   await sleep(1000); await ev(`document.querySelectorAll('.modal [data-i="0"]').forEach(b => b.click())`); await sleep(700);
   if (await exists('.story')) { await click('.story-skip'); await sleep(500); }

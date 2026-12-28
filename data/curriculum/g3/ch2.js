@@ -16,7 +16,7 @@ const into = (q, a, b, o = {}) => E(`${q}<br>${a}√${b} を、√□ の形に�
 const ration = (q, p, r, o = {}) => { const g = p % r === 0 ? p / r : 0; const ans = g ? R(g, r) : `${R(p, r)}/${r}`; return E(`${q}<br>{${p}/√${r}} の分母を有理化しよう。`, ans, [`分母と分子に √${r} をかける。`, `分母：√${r}×√${r}＝${r}`, `分子：${p}×√${r}＝${R(p, r)}`, g ? `約分：→ ${D(ans)}` : `→ {${R(p, r)}/${r}}`], { wrongs: [`√${r}/${r + p}`, R(p, r)], guide: [[`分母と分子に、何をかける？`, `√${r}`, `${r === 2 ? 4 : 2}`, `√${p === r ? p + 1 : p === 1 ? 5 : p}`], [`√${r}×√${r}＝□`, ...pick(r, r * r, 2 * r)]], ...o }); };
 
 export default italic({
-  title: '平方根', stage: '鈴鹿サーキット', rival: { char: 'shiranui', car: 's15' },
+  title: '平方根', stage: '鈴鹿サーキット', rival: { char: 'shiranui', car: 's14' },
   sections: [
     { title: '平方根', steps: [
       { title: '平方根の意味と√', hint: '2乗すると a になる数が、a の平方根。＋と−の2つある。',

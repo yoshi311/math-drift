@@ -141,7 +141,7 @@ export function wrongsFor(ans, kind, p, n = 2) {
   for (const c of cand) { if (out.length >= n) break; if (!out.includes(c) && isWrong(c, ans, kind, p) && !out.some(o => !isWrong(c, o, kind, {}))) out.push(c); }
   return out;
 }
-export const showVal = a => String(first(a)).replace(/([0-9a-zπ^√]+|\([^()]+\))\/(\d+|[a-z])/g, (_, x, y) => `{${x.replace(/^\(|\)$/g, '')}/${y}}`).replace(/-/g, '−').replace(/\+/g, '＋').replace(/\*/g, '×').replace(/<=/g, ' ≦ ').replace(/>=/g, ' ≧ ').replace(/</g, ' &lt; ').replace(/>/g, ' &gt; ').replace(/=/g, ' ＝ ');
+export const showVal = a => String(first(a)).replace(/\((\d+\/\d+)\)(?=[a-z])/g, '$1').replace(/([0-9a-zπ^√]+|\([^()]+\))\/(\d+|[a-z])/g, (_, x, y) => `{${x.replace(/^\(|\)$/g, '')}/${y}}`).replace(/-/g, '−').replace(/\+/g, '＋').replace(/\*/g, '×').replace(/<=/g, ' ≦ ').replace(/>=/g, ' ≧ ').replace(/</g, ' &lt; ').replace(/>/g, ' &gt; ').replace(/=/g, ' ＝ ');
 
 const unitOf = u => !u ? '' : /^[°%％]/.test(u) ? u : ' ' + u;
 // → [{ label（元の書き方）, ok, val }] または null（3択を作れないとき）

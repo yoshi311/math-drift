@@ -42,7 +42,7 @@ check(by.indexOf('lfa') < 4 && by.indexOf('r35') < 4 && by.indexOf('ae86') > 16,
   check(new Set(best.map(x => x.b[1])).size >= 3, 'ギアの最適が車でちがう'); check(best.every(x => x.w[0] - x.b[0] > .4), '設定の効果が小さい');
 }
 // ライバル：ノーマルAE86で、上手く走れば1人には勝てる。押しっぱなしでは1位になれない
-const order = ['s13', 'ek9', 'r32', 'gc8', 's15', 'a80', 'nsx', 'fd3s', 'ct9a', 'r34', 'fk8', 'rz34', 'r35', 'lfa', 'fc3s', 's15'], car = id => CARS.find(c => c.id === id);
+const order = ['s13', 'ek9', 'r32', 'gc8', 's15', 'a80', 'nsx', 'fd3s', 'ct9a', 'r34', 'fk8', 'rz34', 'r35', 'lfa', 'fc3s', 's14', 'evo9w', 's30rb'], car = id => CARS.find(c => c.id === id);
 for (const [me, st] of [['ae86', stock], ['ae86', full], ['r34', full]]) for (const i of [0, 4, 9, 13]) {
   const out = ['flat', 'good'].map(b => { const pf = perf({ ...car(me), ...st(car(me)) }), rv = makeRivals(around(i, 14).map(k => ({ id: order[k], car: car(order[k]) })), pf, stock), r = run(pf, b, { rivals: rv }); return [b, r.t.toFixed(1), r.R.place() + '位']; });
   console.log(me, st === full ? 'フル' : 'ノーマル', '章' + (i + 1), out.join('  ')); check(parseInt(out[1][2]) <= 3, `${me} 章${i + 1} 上手く走って最下位`);

@@ -340,5 +340,71 @@
   "glass": [
    "Windows"
   ]
+ },
+ "s14": {
+  "fwd": "+z",
+  "drop": "Manufactu",
+  "paint": [
+   "RBNissan_240SXRocketBunnyBossRewardRecycled_1995Paint_Material1"
+  ],
+  "glass": [
+   "RBNissan_240SXRocketBunnyBossRewardRecycled_1995Window_Material1"
+  ],
+  "noWheel": "Coloured|LightA|Engine|Interior|Base"
+ },
+ "st205": {
+  "fwd": "+z",
+  "drop": "Aerials",
+  "paint": [
+   "Car_Body_Paint"
+  ],
+  "glass": [
+   "Window_Glass"
+  ]
+ },
+ "evo9w": {
+  "fwd": "-z",
+  "drop": "LicensePlate|^plat$",
+  "paint": [
+   "Mitsubishi_LancerEvolutionIXF3_2006PaintA_Material"
+  ],
+  "glass": [
+   "Mitsubishi_LancerEvolutionIXF3_2006WindowA_Material"
+  ],
+  "noWheel": "Coloured|LightA|Engine|Interior|Base"
+ },
+ "s30rb": {
+  "fwd": "-x",
+  "paint": [
+   "Material.024"
+  ],
+  "glass": [
+   "Material.033"
+  ],
+  "tex": 512
+ },
+ "z33rb": {
+  "fwd": "+z",
+  "paint": [
+   "Nis350Z_body"
+  ],
+  "glass": [
+   "Nis350Z_glass_int_black"
+  ],
+  "target": 190000,
+  "err": 0.008,
+  "err2": 0.012,
+  "sloppy": "Root.002|signal_L$|leather|interio|etk|alcantara|placticc3|engine|gauges|exhaust|bump$|taillight_R|calip"
+ },
+ "delta": {
+  "fwd": "+z",
+  "drop": "^(Number|Shield_2|Red_Suns|Legend|Legion|Number Plate.*)$",
+  "paint": [
+   "Paint"
+  ],
+  "glass": [
+   "glass"
+  ],
+  "tex": 512
  }
 }

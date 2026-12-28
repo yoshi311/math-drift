@@ -211,8 +211,9 @@ function simplify(p, ratio, keepNormal) {
   const pos = new Float32Array(n * 3), at = new Float32Array(n * 5);
   for (let i = 0; i < n; i++) { P.getElement(i, v); pos.set(v.slice(0, 3), i * 3); if (N) { N.getElement(i, v); at.set(v.slice(0, 3), i * 5); } if (U) { U.getElement(i, v); at.set(v.slice(0, 2), i * 5 + 3); } }
   const I = new Uint32Array(p.getIndices().getArray()), tgt = Math.floor(I.length * ratio / 3) * 3;
-  const [idx] = keepNormal ? MeshoptSimplifier.simplifyWithAttributes(I, pos, 3, at, 5, [.5, .5, .5, .2, .2], null, tgt, CFG.err ?? .004, CFG.lock ? ['LockBorder'] : [])
-    : MeshoptSimplifier.simplify(I, pos, 3, tgt, .002, []);
+  const nm = p.getMaterial()?.getName() || ''; // sloppy：見えにくい内装などを、形をくずして大きくへらす
+  const [idx] = CFG.sloppy && new RegExp(CFG.sloppy).test(nm) ? MeshoptSimplifier.simplifySloppy(I, pos, 3, null, tgt, .03) : keepNormal ? MeshoptSimplifier.simplifyWithAttributes(I, pos, 3, at, 5, [.5, .5, .5, .2, .2], null, tgt, CFG.err ?? .004, CFG.lock ? ['LockBorder'] : [])
+    : MeshoptSimplifier.simplify(I, pos, 3, tgt, CFG.err2 ?? .002, []);
   p.setIndices(doc.createAccessor().setType('SCALAR').setArray(idx)); compactPrimitive(p);
 }
 let after = 0;

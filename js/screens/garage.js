@@ -3,7 +3,7 @@ import { state, save } from '../state.js';
 import { esc, confirmBox, toast, sfx, fmtNum } from '../util.js';
 import { topbar } from '../ui.js';
 import { carSVG, getConfig, mountCarViewer } from '../components/car-render.js';
-import { FIXED_TAIL } from '../components/aero-info.js';
+import { FIXED_TAIL, FULL_KIT } from '../components/aero-info.js';
 import { CARS, carById } from '../../data/cars.js';
 import { COLORS, PARTS, PART_LABELS, INK, carStats, battlePerks, partById } from '../../data/parts.js';
 import { perf, lapEstimate } from '../race/physics.js';
@@ -55,7 +55,7 @@ export function garageScreen(app) {
         </div>
         <div class="gv-trial hidden"></div>
       </section>
-      <section class="car-strip">${state.garage.ownedCars.map(k => `<button class="cs-item ${k === c.id ? 'on' : ''}" data-car="${k}">${carSVG(k, getConfig(state, k), { small: true })}<small>${esc(carById(k).name.split(' ').slice(-1)[0])}</small></button>`).join('')}
+      <section class="car-strip">${state.garage.ownedCars.map(k => `<button class="cs-item ${k === c.id ? 'on' : ''}" data-car="${k}">${carSVG(k, getConfig(state, k), { small: true })}<small>${esc(carById(k).name.replace(/ (ロケットバニー|ワイドボディ|HF インテグラーレ)$/, '').split(' ').slice(-1)[0])}</small></button>`).join('')}
         <a class="cs-item cs-add" href="#/dealer"><span>＋</span><small>車を増やす</small></a></section>
       <section class="panel gv-parts">
         <div class="gv-groups"></div><div class="tabs"></div><div class="part-area"></div>
@@ -105,7 +105,8 @@ export function garageScreen(app) {
         <input type="range" min="${mn}" max="${mx}" step="1" value="${cfg.height}" data-range="height" ${mn === mx ? 'disabled' : ''}></div>`;
     }
     const fixed = tab === 'wing' && FIXED_TAIL[id()]?.length ? '<p class="small hl">この車は、純正のウイングを外せない。つけても見た目が変わらないウイングがある（性能は上がる）。</p>' : '';
-    return help + fixed + optGrid(tab, cfg[tab] ?? 0);
+    const full = FULL_KIT.has(id()) && ['lip', 'skirt', 'fender'].includes(tab) ? '<p class="small hl">この車は、フルカスタムのエアロが最初から付いている。つけても見た目は変わらない（性能は上がる）。</p>' : '';
+    return help + fixed + full + optGrid(tab, cfg[tab] ?? 0);
   }
   const seg = (k, v, l) => l.map(([a, n]) => `<button class="btn btn-sm ${v === a ? 'btn-primary' : ''}" data-set="${k}" data-v="${a}">${n}</button>`).join('');
   const ink = (k, n, cfg) => `<div class="ink-row"><span>${n}</span>${INK.map(h => `<button class="ink ${(cfg[k] || '') === h ? 'on' : ''}" style="--c:${h}" data-set="${k}" data-v="${h}" aria-label="${h}"></button>`).join('')}</div>`;

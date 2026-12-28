@@ -31,6 +31,8 @@ CHARS = {
   'zero':     ('original cold silent young man, white undercut hair, pale skin, piercing red eyes, scar over eyebrow, black high collar coat', 'crimson'),
   'hayate':   ('original cheerful young man circuit racer, windswept sky blue short hair, bright green eyes, wide friendly grin, white and sky blue racing suit fully zipped, racing gloves', 'sky blue'),
   'shiranui': ('original calm young adult woman racer in her twenties, long straight black hair with crimson tips, sharp dark red eyes, composed serious expression, black and crimson racing jacket fully zipped', 'crimson orange'),
+  'todoroki':  ('original big sturdy man rally driver in his thirties, short spiky dark brown hair, thick eyebrows, warm brown eyes with clear pupils, broad friendly grin, plain flat white background, orange and black rally racing jacket fully zipped, gloves', 'orange'),
+  'shiranami': ('original elegant calm man in his late twenties, wavy ash green hair tied back, gentle narrow green eyes, faint smile, dark green vintage leather driving jacket over white turtleneck, scarf', 'emerald green'),
   # 主人公プリセット（設定で選ぶ）
   'me1':      ('original teenage boy engineer, messy short black hair, determined blue eyes, olive MA-1 flight jacket over hoodie, headset around neck', 'cyan'),
   'me2':      ('original teenage boy engineer, long fringe brown hair, gentle confident eyes, black windbreaker jacket, headset around neck', 'cyan'),

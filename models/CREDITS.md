@@ -121,3 +121,33 @@ This work is based on "Mazda RX-7 FC3S ("Akagi's White Comet") [remake]" (https:
 This work is based on "Nissan Skyline GT-R C110 Kenmeri '73" (https://sketchfab.com/3d-models/nissan-skyline-gt-r-c110-kenmeri-73-1a950b81ee274a0eb8014bd84ba047f5) by Martin Trafas (https://sketchfab.com/Bexxie) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
 
 改変内容：ポリゴンの間引き、テクスチャの縮小・WebP化、共通形式への変換、meshopt圧縮。
+
+## models/s14.glb
+This work is based on "Rocket Bunny S14 Boss Aero - Nissan 240SX Silvia" (https://sketchfab.com/3d-models/rocket-bunny-s14-boss-aero-nissan-240sx-silvia-15c1111d9c5149d4ab81cbbe2e04c7e7) by Ddiaz Design (https://sketchfab.com/ddiaz-design) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+改変内容：ナンバーなど一部の削除、ポリゴンの間引き、テクスチャの縮小・WebP化、共通形式への変換、meshopt圧縮。
+
+## models/st205.glb
+This work is based on "Toyota Celica GT-Four (ST205)" (https://sketchfab.com/3d-models/toyota-celica-gt-four-st205-61dd3dc3c803421f9006102571ce3ffa) by GT Cars: Hyperspeed (https://sketchfab.com/Car2022) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+改変内容：ナンバーなど一部の削除、ポリゴンの間引き、テクスチャの縮小・WebP化、共通形式への変換、meshopt圧縮。
+
+## models/evo9w.glb
+This work is based on "Mitsubushi Lancer EVO IX Widebody" (https://sketchfab.com/3d-models/mitsubushi-lancer-evo-ix-widebody-557eb82f542743e3bf0d55dcea564547) by blakebella (https://sketchfab.com/blakebella) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+改変内容：ナンバーなど一部の削除、ポリゴンの間引き、テクスチャの縮小・WebP化、共通形式への変換、meshopt圧縮。
+
+## models/s30rb.glb
+This work is based on "Nissan 240z Rocket Bunny" (https://sketchfab.com/3d-models/nissan-240z-rocket-bunny-2e8630e7c085464cb332cec0f5faaef0) by danok98 (https://sketchfab.com/danok98) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+改変内容：ナンバーなど一部の削除、ポリゴンの間引き、テクスチャの縮小・WebP化、共通形式への変換、meshopt圧縮。
+
+## models/z33rb.glb
+This work is based on "Nissan 350z Rocket Bunny" (https://sketchfab.com/3d-models/nissan-350z-rocket-bunny-c881a7e4285c42c2b359abf525fa7c95) by Black Snow (https://sketchfab.com/BlackSnow02) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+改変内容：ナンバーなど一部の削除、ポリゴンの間引き、テクスチャの縮小・WebP化、共通形式への変換、meshopt圧縮。
+
+## models/delta.glb
+This work is based on "FREE Lancia Delta HF Integrale evo 2" (https://sketchfab.com/3d-models/free-lancia-delta-hf-integrale-evo-2-85614131e0dc4613a948472aaa935fc7) by TARANTULA (https://sketchfab.com/begemot.988888) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+改変内容：ナンバーなど一部の削除、ポリゴンの間引き、テクスチャの縮小・WebP化、共通形式への変換、meshopt圧縮。

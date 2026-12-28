@@ -24,3 +24,6 @@
 ## 中3で追加した車（検索で確認した値。メーカーの一次資料ではない）
 - FC3S（後期・1989年）：4335×1690×1270mm、ホイールベース2430mm、205ps、1250kg（1270kgとする資料もある） https://carfromjapan.com/specifications/mazda/savanna-rx-7/5813aafd2afaa2c4b286b0b5
 - KPGC110（1973年）：全長4460×全幅1695mm、160ps、生産197台 https://auto.ae/blog/car/purchase/nissan/nissan-skyline-iv-c110/nissan-skyline-ht-2000gt-r/22295 。重さ1145kgとホイールベース2610mmは、一般に知られている値（検索では確認できず）
+- セリカ GT-FOUR ST205（1994年）：4420×1750×1305mm、ホイールベース2535mm、255ps、1380kg https://toyota.jp/ucar/catalog/brand-TOYOTA/car-CELICA/199402/1007857/
+- ランチア デルタ HF インテグラーレ エボII（1993年）：215ps、1340kg https://zeperfs.com/en/fiche881-lancia-delta-hf-integrale-evo-2.htm 。全長3900mm・ホイールベース2480mm（エボ全般の値）。全幅1770mmは出どころを確認できていない。「6年連続」は、エボIIが6連覇の記念車だったという記事による。
+- S14・エボIX・240Z・350Z のフルカスタム：改造車なので公式の値はない。馬力・重さ・幅・値段は目安。
