@@ -169,7 +169,7 @@ export const ACHIEVEMENTS = [
   { id: 'race1', name: 'スピードウェイ・デビュー', desc: 'オーバルレースを完走する', test: s => (s.race?.runs || 0) >= 1 },
   { id: 'race10', name: 'オーバルの常連', desc: 'オーバルレースを10回完走する', test: s => (s.race?.runs || 0) >= 10 },
   { id: 'raceP1', name: 'チェッカーフラッグ', desc: 'オーバルレースで1位になる', test: s => (s.race?.wins || 0) >= 1 },
-  { id: 'lap30', name: '30秒の壁', desc: 'オーバルで1周30秒を切る', test: s => s.race?.bestLapAll != null && s.race.bestLapAll < 30 },
+  { id: 'lap35', name: '35秒の壁', desc: 'オーバルで1周35秒を切る', test: s => s.race?.bestLapAll != null && s.race.bestLapAll < 35 },
   { id: 'cust1', name: 'はじめてのカスタム', desc: 'パーツを買う', test: s => s.stats.customs >= 1 },
   { id: 'cars5', name: 'コレクター', desc: '車を5台持つ', test: s => s.garage.ownedCars.length >= 5 },
   { id: 'rankA', name: 'Aランク到達', desc: 'ドライバーランクA', test: s => s.xp >= 4000 },
