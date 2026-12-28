@@ -7,7 +7,7 @@ const HEAD = new Set([...DICT.keys()].map(k => k[0]));
 const KANJI = /[一-龥々]/;
 
 // 数字のあとにつく語（音が変わるもの）
-const last = s => { const m = s.match(/(\d+)(?:\.\d+)?$/); return m ? m[1].slice(-1) : null; };
+const last = s => { const m = s.match(/(\d+)(?:\.\d+)? ?$/); return m ? m[1].slice(-1) : null; };
 const COUNT = {
   本: d => '1680'.includes(d) ? 'ぽん' : d === '3' ? 'ぼん' : 'ほん',
   分: d => '134680'.includes(d) ? 'ぷん' : 'ふん',
